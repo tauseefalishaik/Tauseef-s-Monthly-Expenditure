@@ -41,6 +41,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- EmailJS SDK for 6-Digit Gmail Verification Codes -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -89,15 +91,64 @@
 <body class="antialiased selection:bg-purple-200 selection:text-purple-900">
 
   <!-- ===================================================================== -->
-  <!-- SIGN IN / SIGN UP GATE (SHOWN BEFORE DASHBOARD)                       -->
+  <!-- LOADING SCREEN (SHOWN BRIEFLY WHILE CHECKING SAVED LOGIN)             -->
   <!-- ===================================================================== -->
-  <div id="auth-gate" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-[#211344] via-[#34186B] to-[#5B16C9] relative overflow-hidden">
-    <!-- Decorative Background Glow -->
+  <div id="auth-loading" class="min-h-screen w-full flex flex-col items-center justify-center bg-[#211344] text-white">
+    <div class="w-12 h-12 rounded-2xl purple-gradient flex items-center justify-center shadow-lg mb-3 animate-pulse">
+      <i data-lucide="coins" class="w-6 h-6"></i>
+    </div>
+    <p class="text-xs font-semibold text-purple-200">Checking your session...</p>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PASSCODE GATE (SHOWN AFTER LOGIN UNTIL UNLOCKED)                      -->
+  <!-- ===================================================================== -->
+  <div id="passcode-gate" class="hidden min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-[#211344] via-[#34186B] to-[#5B16C9] relative overflow-hidden">
+    <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
+
+    <div class="relative z-10 w-full max-w-sm bg-white dark:bg-[#1C1333] rounded-3xl p-6 sm:p-8 shadow-2xl border border-purple-200/30 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl purple-gradient text-white flex items-center justify-center shadow-lg mb-3">
+        <i data-lucide="lock" class="w-7 h-7"></i>
+      </div>
+      <h2 id="passcode-title" class="text-xl font-extrabold text-[#1E1B4B] dark:text-white">Enter Passcode</h2>
+      <p id="passcode-subtitle" class="text-xs text-slate-500 dark:text-purple-200/70 mt-1 mb-5">Enter your private passcode to unlock your dashboard.</p>
+
+      <form onsubmit="handlePasscodeSubmit(event)" class="space-y-3.5 text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Passcode</label>
+          <input type="password" inputmode="numeric" id="passcode-input" required minlength="4" maxlength="12" placeholder="••••"
+            class="w-full px-4 py-3 text-center tracking-[0.4em] text-lg font-extrabold rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/40 dark:bg-[#120C24] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div id="passcode-confirm-wrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Confirm Passcode</label>
+          <input type="password" inputmode="numeric" id="passcode-confirm" minlength="4" maxlength="12" placeholder="••••"
+            class="w-full px-4 py-3 text-center tracking-[0.4em] text-lg font-extrabold rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/40 dark:bg-[#120C24] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <button type="submit" id="passcode-submit-btn" class="w-full py-3 rounded-xl purple-gradient text-white text-sm font-bold shadow-lg">
+          Unlock Dashboard
+        </button>
+      </form>
+
+      <div class="mt-4 flex flex-col items-center gap-2">
+        <button type="button" id="forgot-passcode-btn" onclick="handleForgotPasscode()" class="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline">
+          Forgot Passcode?
+        </button>
+        <button type="button" onclick="logoutFirebase()" class="text-xs font-semibold text-rose-500 hover:underline">
+          Sign Out & Switch Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SIGN IN / SIGN UP GATE (HIDDEN BY DEFAULT UNTIL SESSION CHECKED)      -->
+  <!-- ===================================================================== -->
+  <div id="auth-gate" class="hidden min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-[#211344] via-[#34186B] to-[#5B16C9] relative overflow-hidden">
     <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl"></div>
     <div class="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
 
     <div class="relative z-10 w-full max-w-md bg-white dark:bg-[#1C1333] rounded-3xl p-6 sm:p-8 shadow-2xl border border-purple-200/30">
-      <!-- Brand Header -->
       <div class="flex flex-col items-center text-center mb-6">
         <div class="w-14 h-14 rounded-2xl purple-gradient text-white flex items-center justify-center shadow-lg shadow-purple-500/30 mb-3">
           <i data-lucide="coins" class="w-7 h-7"></i>
@@ -106,12 +157,10 @@
         <p class="text-xs text-slate-500 dark:text-purple-200/70 mt-1">Sign in to access your Monthly financial dashboard.</p>
       </div>
 
-      <!-- Missing Firebase Config Warning (Only visible if keys aren't pasted yet) -->
       <div id="config-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
         <strong>Setup Required:</strong> Paste your Firebase <code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>, and <code>appId</code> into <code>FIREBASE_CONFIG</code> in <code>index.html</code> to enable login.
       </div>
 
-      <!-- Google Sign-In Button -->
       <button type="button" onclick="loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-[#120C24] border border-purple-200 dark:border-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/30 text-slate-800 dark:text-white text-sm font-bold flex items-center justify-center gap-2.5 shadow-sm transition mb-4">
         <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
         Continue with Google
@@ -123,7 +172,6 @@
         <div class="flex-1 h-px bg-purple-100 dark:bg-purple-900"></div>
       </div>
 
-      <!-- Sign In / Sign Up Tabs -->
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-purple-50 dark:bg-[#120C24] mb-4">
         <button type="button" id="tab-signin" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-bold transition purple-gradient text-white shadow-sm">
           Sign In
@@ -133,7 +181,6 @@
         </button>
       </div>
 
-      <!-- Email Auth Form -->
       <form id="auth-form" onsubmit="handleEmailAuth(event)" class="space-y-3">
         <div id="auth-name-field" class="hidden">
           <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Full Name</label>
@@ -152,7 +199,6 @@
         </button>
       </form>
 
-      <!-- Verification Notice -->
       <div id="verify-notice" class="hidden mt-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
         <strong>Verify your email:</strong> A verification link has been sent to your inbox (check Spam too). Click the link, then sign in above.
       </div>
@@ -160,7 +206,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MAIN APPLICATION SHELL (HIDDEN UNTIL LOGGED IN)                       -->
+  <!-- MAIN APPLICATION SHELL (HIDDEN UNTIL LOGGED IN & UNLOCKED)            -->
   <!-- ===================================================================== -->
   <div id="app-shell" class="hidden">
 
@@ -240,7 +286,7 @@
                 class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500/40 text-slate-700 dark:text-slate-100 placeholder-slate-400 shadow-sm transition" />
             </div>
 
-           <div class="relative">
+            <div class="relative">
               <button onclick="toggleNotifications()" class="relative p-2.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-slate-700 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
                 <i data-lucide="bell" class="w-5 h-5"></i>
                 <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-[#1C1333]"></span>
@@ -256,6 +302,7 @@
                 <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-purple-50 dark:divide-purple-900/40"></div>
               </div>
             </div>
+
             <div class="relative">
               <button onclick="toggleProfileMenu()" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
                 <div id="header-avatar" class="w-8 h-8 rounded-full purple-gradient text-white font-bold text-sm flex items-center justify-center shadow">U</div>
@@ -273,6 +320,9 @@
                 </button>
                 <button onclick="exportCSV(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
                   <i data-lucide="download" class="w-4 h-4 text-purple-600"></i> Export CSV
+                </button>
+                <button onclick="openChangePasscodeModal(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                  <i data-lucide="key-round" class="w-4 h-4 text-purple-600"></i> Change Passcode
                 </button>
                 <div class="my-1 border-t border-purple-50 dark:border-purple-900/40"></div>
                 <button onclick="logoutFirebase(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 font-semibold">
@@ -364,24 +414,36 @@
   <!-- APPLICATION JAVASCRIPT -->
   <script>
     // =========================================================================
-    // 1. FIREBASE CONFIGURATION — PASTE YOUR PROJECT KEYS HERE
+    // 1. FIREBASE & EMAILJS CONFIGURATION
     // =========================================================================
     const FIREBASE_CONFIG = {
-     apiKey: "AIzaSyCjOEsHcdSDVEX95ZXyNCeqyGekCCBjagM",
-  authDomain: "montly-expendeture.firebaseapp.com",
-  projectId: "montly-expendeture",
-  storageBucket: "montly-expendeture.firebasestorage.app",
-  messagingSenderId: "778823213285",
-  appId: "1:778823213285:web:83b69acb64aa95d761340c",
-  measurementId: "G-82NF5HJ0PS"
+      apiKey: "AIzaSyCjOEsHcdSDVEX95ZXyNCeqyGekCCBjagM",
+      authDomain: "montly-expendeture.firebaseapp.com",
+      projectId: "montly-expendeture",
+      storageBucket: "montly-expendeture.firebasestorage.app",
+      messagingSenderId: "778823213285",
+      appId: "1:778823213285:web:83b69acb64aa95d761340c",
+      measurementId: "G-82NF5HJ0PS"
+    };
+
+    // Paste your 3 EmailJS keys from emailjs.com to enable Forgot Passcode 6-digit Gmail OTP
+    const EMAILJS_CONFIG = {
+      publicKey: 'YOUR_PUBLIC_KEY',
+      serviceId: 'YOUR_SERVICE_ID',
+      templateId: 'YOUR_TEMPLATE_ID'
     };
 
     let fbAuth = null;
     let fbDb = null;
     let fbUser = null;
+    let pendingAuthUser = null;
+    let isSettingNewPasscode = false;
+    let currentStoredPasscodeHash = null;
+    let resetOtpCode = null;
+    let resetOtpExpiresAt = 0;
     let unsubTxns = null;
     let unsubGoals = null;
-    let authMode = 'login'; // 'login' | 'register'
+    let authMode = 'login';
 
     // =========================================================================
     // 2. CONSTANTS & CLEAN ZERO-START DATA (PER USER)
@@ -438,6 +500,7 @@
         ],
         settings: {
           profileName,
+          profilePhoto: '',
           currency: 'INR',
           darkMode: false,
           monthlyBudget: 0
@@ -463,10 +526,10 @@
       category: 'all',
       source: 'all',
       period: 'all',
-      exactDate: '',   // YYYY-MM-DD
-      exactMonth: '',  // YYYY-MM
-      exactYear: 'all',// YYYY
-      exactTime: '',   // HH:MM
+      exactDate: '',
+      exactMonth: '',
+      exactYear: 'all',
+      exactTime: '',
       sort: 'newest',
       page: 1,
       perPage: 10
@@ -498,7 +561,7 @@
     }
 
     // =========================================================================
-    // 4. AUTHENTICATION GATE LOGIC (GOOGLE + VERIFIED EMAIL)
+    // 4. AUTHENTICATION & PER-USER PASSCODE GATE LOGIC
     // =========================================================================
     function switchAuthMode(mode) {
       authMode = mode;
@@ -522,6 +585,8 @@
 
     function initFirebase() {
       if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
+        document.getElementById('auth-loading')?.classList.add('hidden');
+        document.getElementById('auth-gate')?.classList.remove('hidden');
         document.getElementById('config-warning').classList.remove('hidden');
         return false;
       }
@@ -530,6 +595,7 @@
       }
       fbAuth = firebase.auth();
       fbDb = firebase.firestore();
+      fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
       return true;
     }
 
@@ -575,10 +641,223 @@
             showToast('Email not verified yet. A fresh verification link was sent to your inbox.', 'warning');
             return;
           }
-          // onAuthStateChanged will enter the dashboard automatically
         }
       } catch (err) {
         showToast(err.message, 'error');
+      }
+    }
+
+    // SHA-256 Passcode Hasher (plaintext passcode is never stored anywhere)
+    async function hashPasscode(uid, passcode) {
+      const data = new TextEncoder().encode(`${uid}:${passcode}`);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function checkPasscodeGate(user) {
+      pendingAuthUser = user;
+      try {
+        const docRef = fbDb.collection('users').doc(user.uid).collection('security').doc('passcode');
+        const snap = await docRef.get();
+        const savedHash = snap.exists ? snap.data().hash : null;
+        currentStoredPasscodeHash = savedHash;
+
+        const unlockedHash = localStorage.getItem(`passcode_unlocked_${user.uid}`);
+
+        if (savedHash && unlockedHash === savedHash) {
+          document.getElementById('passcode-gate').classList.add('hidden');
+          enterDashboardForUser(user);
+          return;
+        }
+
+        document.getElementById('auth-gate').classList.add('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('passcode-gate').classList.remove('hidden');
+        document.getElementById('passcode-input').value = '';
+        document.getElementById('passcode-confirm').value = '';
+
+        if (!savedHash) {
+          isSettingNewPasscode = true;
+          document.getElementById('passcode-title').textContent = 'Create Your Passcode';
+          document.getElementById('passcode-subtitle').textContent = 'Set a private passcode (4+ digits) to protect your dashboard.';
+          document.getElementById('passcode-confirm-wrap').classList.remove('hidden');
+          document.getElementById('passcode-confirm').required = true;
+          document.getElementById('passcode-submit-btn').textContent = 'Save Passcode & Continue';
+          document.getElementById('forgot-passcode-btn')?.classList.add('hidden');
+        } else {
+          isSettingNewPasscode = false;
+          document.getElementById('passcode-title').textContent = 'Enter Passcode';
+          document.getElementById('passcode-subtitle').textContent = `Welcome back, ${user.displayName || user.email}. Enter your passcode to unlock.`;
+          document.getElementById('passcode-confirm-wrap').classList.add('hidden');
+          document.getElementById('passcode-confirm').required = false;
+          document.getElementById('passcode-submit-btn').textContent = 'Unlock Dashboard';
+          document.getElementById('forgot-passcode-btn')?.classList.remove('hidden');
+        }
+        lucide.createIcons();
+      } catch (err) {
+        showToast('Passcode check error: ' + err.message, 'error');
+      }
+    }
+
+    async function handlePasscodeSubmit(e) {
+      e.preventDefault();
+      if (!pendingAuthUser) return;
+      const code = document.getElementById('passcode-input').value.trim();
+      const confirmCode = document.getElementById('passcode-confirm').value.trim();
+
+      if (code.length < 4) {
+        showToast('Passcode must be at least 4 characters.', 'warning');
+        return;
+      }
+
+      const hashed = await hashPasscode(pendingAuthUser.uid, code);
+
+      if (isSettingNewPasscode) {
+        if (code !== confirmCode) {
+          showToast('Passcodes do not match.', 'error');
+          return;
+        }
+        await fbDb.collection('users').doc(pendingAuthUser.uid).collection('security').doc('passcode').set({
+          hash: hashed,
+          updatedAt: new Date().toISOString()
+        });
+        currentStoredPasscodeHash = hashed;
+        localStorage.setItem(`passcode_unlocked_${pendingAuthUser.uid}`, hashed);
+        document.getElementById('passcode-gate').classList.add('hidden');
+        showToast('Passcode created!', 'success');
+        enterDashboardForUser(pendingAuthUser);
+      } else {
+        if (hashed !== currentStoredPasscodeHash) {
+          showToast('Incorrect passcode. Try again.', 'error');
+          document.getElementById('passcode-input').value = '';
+          return;
+        }
+        localStorage.setItem(`passcode_unlocked_${pendingAuthUser.uid}`, hashed);
+        document.getElementById('passcode-gate').classList.add('hidden');
+        showToast('Dashboard unlocked!', 'success');
+        enterDashboardForUser(pendingAuthUser);
+      }
+    }
+
+    function openChangePasscodeModal() {
+      openModal('Change Passcode', `
+        <form onsubmit="handleChangePasscode(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold mb-1">Current Passcode *</label>
+            <input type="password" inputmode="numeric" id="cp-current" required minlength="4" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">New Passcode (4+ digits) *</label>
+            <input type="password" inputmode="numeric" id="cp-new" required minlength="4" maxlength="12" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Confirm New Passcode *</label>
+            <input type="password" inputmode="numeric" id="cp-confirm" required minlength="4" maxlength="12" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Update Passcode</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function handleChangePasscode(e) {
+      e.preventDefault();
+      if (!fbUser) return;
+      const cur = document.getElementById('cp-current').value.trim();
+      const next = document.getElementById('cp-new').value.trim();
+      const conf = document.getElementById('cp-confirm').value.trim();
+
+      if (next !== conf) { showToast('New passcodes do not match.', 'error'); return; }
+
+      const curHash = await hashPasscode(fbUser.uid, cur);
+      if (curHash !== currentStoredPasscodeHash) { showToast('Current passcode is incorrect.', 'error'); return; }
+
+      const newHash = await hashPasscode(fbUser.uid, next);
+      await fbDb.collection('users').doc(fbUser.uid).collection('security').doc('passcode').set({
+        hash: newHash,
+        updatedAt: new Date().toISOString()
+      });
+      currentStoredPasscodeHash = newHash;
+      localStorage.setItem(`passcode_unlocked_${fbUser.uid}`, newHash);
+      closeModal();
+      showToast('Passcode updated successfully!', 'success');
+    }
+
+    async function handleForgotPasscode() {
+      if (!pendingAuthUser || !pendingAuthUser.email) return;
+
+      if (!EMAILJS_CONFIG.publicKey || EMAILJS_CONFIG.publicKey === 'YOUR_PUBLIC_KEY') {
+        showToast('EmailJS keys are not configured yet in index.html.', 'warning');
+        return;
+      }
+
+      resetOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+      resetOtpExpiresAt = Date.now() + 5 * 60 * 1000;
+
+      try {
+        emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+        await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+          to_email: pendingAuthUser.email,
+          user_name: pendingAuthUser.displayName || 'User',
+          otp_code: resetOtpCode
+        });
+
+        showToast(`6-digit code sent to ${pendingAuthUser.email}`, 'success');
+
+        openModal('Verify Gmail to Reset Passcode', `
+          <form onsubmit="verifyPasscodeResetOTP(event)" class="space-y-3.5">
+            <p class="text-xs text-slate-500 dark:text-purple-200/80">
+              We sent a 6-digit verification code to <strong>${escapeHtml(pendingAuthUser.email)}</strong>. Enter it below to reset your passcode (expires in 5 minutes).
+            </p>
+            <div>
+              <label class="block text-xs font-bold mb-1">6-Digit Verification Code *</label>
+              <input type="text" inputmode="numeric" id="fp-otp-input" required minlength="6" maxlength="6" placeholder="123456"
+                class="w-full px-4 py-2.5 text-center tracking-[0.35em] text-lg font-extrabold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <button type="button" onclick="handleForgotPasscode()" class="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline">Resend Code</button>
+              <div class="flex gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Verify & Reset</button>
+              </div>
+            </div>
+          </form>
+        `);
+      } catch (err) {
+        showToast('Failed to send code: ' + (err.text || err.message), 'error');
+      }
+    }
+
+    async function verifyPasscodeResetOTP(e) {
+      e.preventDefault();
+      const entered = document.getElementById('fp-otp-input').value.trim();
+
+      if (!resetOtpCode || Date.now() > resetOtpExpiresAt) {
+        showToast('Code expired. Please click Resend Code.', 'warning');
+        return;
+      }
+      if (entered !== resetOtpCode) {
+        showToast('Incorrect verification code. Please try again.', 'error');
+        return;
+      }
+
+      resetOtpCode = null;
+      resetOtpExpiresAt = 0;
+      closeModal();
+      await resetUserPasscode();
+    }
+
+    async function resetUserPasscode() {
+      try {
+        await fbDb.collection('users').doc(pendingAuthUser.uid).collection('security').doc('passcode').delete();
+        localStorage.removeItem(`passcode_unlocked_${pendingAuthUser.uid}`);
+        currentStoredPasscodeHash = null;
+        showToast('Identity verified! Please set a new passcode.', 'success');
+        checkPasscodeGate(pendingAuthUser);
+      } catch (err) {
+        showToast('Could not reset passcode: ' + err.message, 'error');
       }
     }
 
@@ -590,8 +869,8 @@
       state.settings.profilePhoto = user.photoURL || '';
       saveState();
 
-      // Switch UI from Auth Gate to Dashboard
       document.getElementById('auth-gate').classList.add('hidden');
+      document.getElementById('passcode-gate').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('menu-profile-email').textContent = user.email || '';
 
@@ -601,7 +880,6 @@
       renderNotifications();
       renderCurrentPage();
 
-      // Detach any old listeners before attaching this user's private listeners
       if (unsubTxns) unsubTxns();
       if (unsubGoals) unsubGoals();
 
@@ -622,13 +900,18 @@
     }
 
     async function logoutFirebase() {
+      const uidToClear = fbUser?.uid || pendingAuthUser?.uid;
+      if (uidToClear) localStorage.removeItem(`passcode_unlocked_${uidToClear}`);
       if (unsubTxns) { unsubTxns(); unsubTxns = null; }
       if (unsubGoals) { unsubGoals(); unsubGoals = null; }
       if (fbAuth) await fbAuth.signOut();
       fbUser = null;
+      pendingAuthUser = null;
+      currentStoredPasscodeHash = null;
       state = buildEmptyData();
       destroyAllCharts();
       document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('passcode-gate').classList.add('hidden');
       document.getElementById('auth-gate').classList.remove('hidden');
       document.getElementById('auth-password').value = '';
       showToast('Signed out successfully.', 'info');
@@ -784,7 +1067,7 @@
       renderNotifications();
     }
 
-function renderNotifications() {
+    function renderNotifications() {
       const list = document.getElementById('notif-list');
       const dot = document.getElementById('notif-dot');
       if (!list || !dot) return;
@@ -831,6 +1114,7 @@ function renderNotifications() {
       renderNotifications();
       showToast('Read notifications cleared.', 'info');
     }
+
     function openModal(title, bodyHtml) {
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = bodyHtml;
@@ -1662,19 +1946,12 @@ function renderNotifications() {
       else if (txFilters.period === 'monthly') list = list.filter(t => { const d = new Date(t.date); return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear; });
       else if (txFilters.period === 'yearly') list = list.filter(t => new Date(t.date).getFullYear() === selectedYear);
 
-      // Exact Date, Month, Year & Time Filters
-      if (txFilters.exactDate) {
-        list = list.filter(t => (t.date || '').startsWith(txFilters.exactDate));
-      }
-      if (txFilters.exactMonth) {
-        list = list.filter(t => (t.date || '').startsWith(txFilters.exactMonth));
-      }
-      if (txFilters.exactYear && txFilters.exactYear !== 'all') {
-        list = list.filter(t => (t.date || '').startsWith(txFilters.exactYear));
-      }
+      if (txFilters.exactDate) list = list.filter(t => (t.date || '').startsWith(txFilters.exactDate));
+      if (txFilters.exactMonth) list = list.filter(t => (t.date || '').startsWith(txFilters.exactMonth));
+      if (txFilters.exactYear && txFilters.exactYear !== 'all') list = list.filter(t => (t.date || '').startsWith(txFilters.exactYear));
       if (txFilters.exactTime) {
         list = list.filter(t => {
-          const txTime = (t.date || '').slice(11, 16); // HH:MM
+          const txTime = (t.date || '').slice(11, 16);
           return txFilters.exactTime.endsWith(':00')
             ? txTime.startsWith(txFilters.exactTime.slice(0, 2))
             : txTime === txFilters.exactTime;
@@ -1686,7 +1963,6 @@ function renderNotifications() {
       if (txFilters.sort === 'amount-desc') list.sort((a, b) => Number(b.amount) - Number(a.amount));
       if (txFilters.sort === 'amount-asc') list.sort((a, b) => Number(a.amount) - Number(b.amount));
 
-      // Build available years list dynamically
       const yearsSet = new Set([String(today.getFullYear())]);
       state.transactions.forEach(t => { if (t.date && t.date.length >= 4) yearsSet.add(t.date.slice(0, 4)); });
       const availableYears = [...yearsSet].sort((a, b) => b.localeCompare(a));
@@ -1743,7 +2019,6 @@ function renderNotifications() {
             </select>
           </div>
 
-          <!-- Specific Date, Month, Year & Time Pickers -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-5 p-3 rounded-2xl bg-purple-50/60 dark:bg-[#120C24] border border-purple-100 dark:border-purple-900/40">
             <div>
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Specific Date</label>
@@ -2314,10 +2589,12 @@ function renderNotifications() {
       lucide.createIcons();
       if (initFirebase()) {
         fbAuth.onAuthStateChanged(user => {
+          document.getElementById('auth-loading')?.classList.add('hidden');
           if (user && user.emailVerified) {
-            enterDashboardForUser(user);
+            checkPasscodeGate(user);
           } else {
             document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('passcode-gate').classList.add('hidden');
             document.getElementById('auth-gate').classList.remove('hidden');
           }
         });
