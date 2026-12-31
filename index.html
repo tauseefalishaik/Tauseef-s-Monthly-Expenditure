@@ -37,8 +37,10 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Firebase Compat SDKs (App, Auth, Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -72,13 +74,11 @@
       transform: translateY(-2px);
       box-shadow: 0 10px 25px -5px rgba(91, 22, 201, 0.12);
     }
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(139, 67, 232, 0.25); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(139, 67, 232, 0.45); }
 
-    /* Print styling for PDF Export */
     @media print {
       #sidebar, #mobile-bottom-nav, #top-header, .no-print { display: none !important; }
       #main-wrapper { margin-left: 0 !important; padding: 0 !important; }
@@ -88,18 +88,12 @@
 </head>
 <body class="antialiased selection:bg-purple-200 selection:text-purple-900">
 
-  <!-- ===================================================================== -->
-  <!-- MOBILE SIDEBAR BACKDROP                                               -->
-  <!-- ===================================================================== -->
+  <!-- MOBILE SIDEBAR BACKDROP -->
   <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
 
-  <!-- ===================================================================== -->
-  <!-- DARK PURPLE SIDEBAR (#211344)                                         -->
-  <!-- ===================================================================== -->
+  <!-- DARK PURPLE SIDEBAR (#211344) -->
   <aside id="sidebar" class="fixed top-0 left-0 z-50 h-screen w-64 bg-[#211344] text-white flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 overflow-hidden select-none shadow-2xl">
-    <!-- Top Logo & Navigation -->
     <div class="relative z-10 flex flex-col h-full">
-      <!-- Brand Header -->
       <div class="px-5 pt-6 pb-5 flex items-center justify-between">
         <div class="flex flex-col items-center w-full text-center cursor-pointer" onclick="navigateTo('dashboard')">
           <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-2.5 shadow-inner">
@@ -112,20 +106,14 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-
-      <!-- Navigation Links -->
-      <nav id="sidebar-nav" class="flex-1 px-3 space-y-1.5 overflow-y-auto pb-28">
-        <!-- Populated by JS -->
-      </nav>
+      <nav id="sidebar-nav" class="flex-1 px-3 space-y-1.5 overflow-y-auto pb-28"></nav>
     </div>
 
-    <!-- Subtle Mountain & Moon Vector Silhouette at Bottom -->
     <div class="pointer-events-none absolute bottom-0 left-0 right-0 z-0 opacity-80">
       <svg viewBox="0 0 260 150" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block">
         <circle cx="130" cy="62" r="24" fill="url(#moonGrad)" fill-opacity="0.65" />
         <path d="M0 150L0 112L38 82L74 106L122 68L168 104L214 78L260 108V150H0Z" fill="url(#mtnBack)" />
         <path d="M0 150V126L52 96L98 124L154 90L202 122L260 102V150H0Z" fill="url(#mtnFront)" />
-        <!-- Pine tree silhouettes -->
         <path d="M18 150V124L12 136H24L18 124ZM34 150V116L26 132H42L34 116ZM228 150V118L220 134H236L228 118ZM246 150V126L239 138H253L246 126Z" fill="#13092B" />
         <defs>
           <radialGradient id="moonGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(130 62) rotate(90) scale(24)">
@@ -145,15 +133,12 @@
     </div>
   </aside>
 
-  <!-- ===================================================================== -->
-  <!-- MAIN CONTENT WRAPPER                                                  -->
-  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT WRAPPER -->
   <div id="main-wrapper" class="lg:ml-64 min-h-screen flex flex-col pb-20 lg:pb-8 transition-all">
 
     <!-- TOP HEADER -->
     <header id="top-header" class="sticky top-0 z-30 bg-[#F7F5FF]/90 dark:bg-[#120C24]/90 backdrop-blur-md border-b border-purple-100/80 dark:border-purple-900/40 px-4 sm:px-6 lg:px-8 py-3.5">
       <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
-        <!-- Left: Hamburger + Title -->
         <div class="flex items-center gap-3 min-w-0">
           <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-purple-700 dark:text-purple-300 shadow-sm">
             <i data-lucide="menu" class="w-5 h-5"></i>
@@ -171,9 +156,7 @@
           </div>
         </div>
 
-        <!-- Right: Global Search, Notifications, Profile -->
         <div class="flex items-center gap-2.5 sm:gap-3.5 ml-auto">
-          <!-- Global Search -->
           <div class="relative hidden md:block w-56 xl:w-72">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input id="global-search" type="text" placeholder="Search transactions, categories..."
@@ -181,13 +164,11 @@
               class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500/40 text-slate-700 dark:text-slate-100 placeholder-slate-400 shadow-sm transition" />
           </div>
 
-          <!-- Notification Bell -->
           <div class="relative">
             <button onclick="toggleNotifications()" class="relative p-2.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-slate-700 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
               <i data-lucide="bell" class="w-5 h-5"></i>
               <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-[#1C1333]"></span>
             </button>
-            <!-- Notification Dropdown -->
             <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#1C1333] rounded-2xl shadow-2xl border border-purple-100 dark:border-purple-800/60 overflow-hidden z-50">
               <div class="px-4 py-3 border-b border-purple-100 dark:border-purple-800/50 flex items-center justify-between">
                 <span class="font-bold text-sm text-slate-800 dark:text-white">Notifications</span>
@@ -197,7 +178,6 @@
             </div>
           </div>
 
-          <!-- Profile Dropdown -->
           <div class="relative">
             <button onclick="toggleProfileMenu()" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
               <div id="header-avatar" class="w-8 h-8 rounded-full purple-gradient text-white font-bold text-sm flex items-center justify-center shadow">T</div>
@@ -213,7 +193,7 @@
                 <i data-lucide="moon" class="w-4 h-4 text-purple-600"></i> Toggle Dark / Light
               </button>
               <button onclick="navigateTo('settings'); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                <i data-lucide="settings" class="w-4 h-4 text-purple-600"></i> Settings & Sync
+                <i data-lucide="settings" class="w-4 h-4 text-purple-600"></i> Settings & Firebase Sync
               </button>
               <button onclick="exportCSV(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
                 <i data-lucide="download" class="w-4 h-4 text-purple-600"></i> Export CSV
@@ -224,10 +204,9 @@
       </div>
     </header>
 
-    <!-- SUB-HEADER CONTROLS (Month Switcher, Live Pill, Monthly/Yearly Toggle) -->
+    <!-- SUB-HEADER CONTROLS -->
     <div class="px-4 sm:px-6 lg:px-8 pt-4 pb-2 no-print">
       <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
-        <!-- Month Switcher -->
         <div class="inline-flex items-center bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full p-1 shadow-sm">
           <button onclick="shiftPeriod(-1)" class="p-1.5 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/40 text-slate-600 dark:text-purple-200 transition" title="Previous">
             <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -241,7 +220,6 @@
           </button>
         </div>
 
-        <!-- Right Controls: Live Indicator + Monthly/Yearly Toggle -->
         <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap">
           <div id="live-status-pill" onclick="navigateTo('settings')" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-emerald-200 dark:border-emerald-800/60 shadow-sm text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             <span class="relative flex h-2.5 w-2.5">
@@ -260,14 +238,10 @@
     </div>
 
     <!-- DYNAMIC PAGE CONTAINER -->
-    <main id="page-container" class="flex-1 px-4 sm:px-6 lg:px-8 py-3 max-w-[1440px] w-full mx-auto">
-      <!-- Active Page Rendered Here -->
-    </main>
+    <main id="page-container" class="flex-1 px-4 sm:px-6 lg:px-8 py-3 max-w-[1440px] w-full mx-auto"></main>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MOBILE BOTTOM NAVIGATION BAR                                          -->
-  <!-- ===================================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
   <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#1C1333]/95 backdrop-blur-md border-t border-purple-100 dark:border-purple-800/60 px-2 py-1.5 flex items-center justify-around shadow-lg">
     <button onclick="navigateTo('dashboard')" data-mnav="dashboard" class="mnav-btn flex flex-col items-center p-1.5 rounded-xl text-purple-700 dark:text-purple-300">
       <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
@@ -290,9 +264,7 @@
     </button>
   </nav>
 
-  <!-- ===================================================================== -->
-  <!-- REUSABLE MODAL CONTAINER                                              -->
-  <!-- ===================================================================== -->
+  <!-- REUSABLE MODAL CONTAINER -->
   <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
     <div id="modal-box" class="bg-white dark:bg-[#1C1333] w-full max-w-md rounded-2xl shadow-2xl border border-purple-100 dark:border-purple-800/60 overflow-hidden transform transition-all">
       <div class="px-5 py-4 border-b border-purple-100 dark:border-purple-800/50 flex items-center justify-between">
@@ -305,32 +277,37 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- TOAST NOTIFICATION CONTAINER                                          -->
-  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- ===================================================================== -->
-  <!-- APPLICATION JAVASCRIPT                                                -->
-  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT -->
   <script>
     // =========================================================================
-    // 1. SUPABASE CONFIGURATION (Optional Cloud Realtime Sync)
+    // 1. FIREBASE CONFIGURATION (Real-Time Cloud Sync Across All Devices)
     // =========================================================================
-    // Paste your Supabase Project URL and Anon Key below OR configure them
-    // directly inside the Settings page at runtime.
-    const DEFAULT_SUPABASE_URL = '';
-    const DEFAULT_SUPABASE_ANON_KEY = '';
+    // Paste your Firebase Web App config below OR enter it inside the Settings page.
+    const DEFAULT_FIREBASE_CONFIG = {
+     apiKey: "AIzaSyCjOEsHcdSDVEX95ZXyNCeqyGekCCBjagM",
+  authDomain: "montly-expendeture.firebaseapp.com",
+  projectId: "montly-expendeture",
+  storageBucket: "montly-expendeture.firebasestorage.app",
+  messagingSenderId: "778823213285",
+  appId: "1:778823213285:web:83b69acb64aa95d761340c",
+  measurementId: "G-82NF5HJ0PS"
+    };
 
-    let supabaseClient = null;
-    let supabaseUser = null;
-    let realtimeChannel = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUser = null;
+    let unsubTxns = null;
+    let unsubGoals = null;
+    let authTab = 'login'; // 'login' | 'register'
 
     // =========================================================================
     // 2. CONSTANTS & CLEAN ZERO-START DATA
     // =========================================================================
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const STORAGE_KEY = 'tauseef_finance_dashboard_v3';
+    const STORAGE_KEY = 'tauseef_finance_dashboard_firebase_v1';
 
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
@@ -386,8 +363,7 @@
           currency: 'INR',
           darkMode: false,
           monthlyBudget: 0,
-          supabaseUrl: DEFAULT_SUPABASE_URL,
-          supabaseKey: DEFAULT_SUPABASE_ANON_KEY
+          firebaseConfig: { ...DEFAULT_FIREBASE_CONFIG }
         }
       };
     }
@@ -400,23 +376,21 @@
     let currentPage = 'dashboard';
     let selectedMonth = today.getMonth();
     let selectedYear = today.getFullYear();
-    let viewMode = 'monthly'; // 'monthly' | 'yearly'
-    let quickTxnType = 'expense'; // 'expense' | 'income' | 'transfer'
+    let viewMode = 'monthly';
+    let quickTxnType = 'expense';
     let globalSearchQuery = '';
 
-    // Transactions page filter state
     let txFilters = {
       search: '',
       type: 'all',
       category: 'all',
       source: 'all',
-      period: 'all', // all, daily, weekly, monthly, yearly
-      sort: 'newest', // newest, oldest, amount-desc, amount-asc
+      period: 'all',
+      sort: 'newest',
       page: 1,
       perPage: 10
     };
 
-    // Chart instances registry for clean destruction before re-render
     const charts = {};
 
     function loadState() {
@@ -424,10 +398,13 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.transactions)) return parsed;
+          if (parsed && Array.isArray(parsed.transactions)) {
+            if (!parsed.settings.firebaseConfig) parsed.settings.firebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
+            return parsed;
+          }
         }
       } catch (e) {
-        console.warn('Failed to load state from localStorage:', e);
+        console.warn('Failed to load state:', e);
       }
       const empty = buildEmptyData();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(empty));
@@ -516,12 +493,8 @@
     }
 
     function computeMetrics(txns) {
-      let totalIncome = 0;
-      let earnedIncome = 0;
-      let borrowedReceived = 0;
-      let totalExpense = 0;
-      let salarySpent = 0;
-      let borrowedSpent = 0;
+      let totalIncome = 0, earnedIncome = 0, borrowedReceived = 0;
+      let totalExpense = 0, salarySpent = 0, borrowedSpent = 0;
 
       txns.forEach(t => {
         const amt = Number(t.amount) || 0;
@@ -552,12 +525,9 @@
         .map(([name, amount]) => {
           const meta = getCategoryMeta(name);
           return {
-            name,
-            amount,
+            name, amount,
             percent: total > 0 ? ((amount / total) * 100).toFixed(1) : '0.0',
-            color: meta.color,
-            bg: meta.bg,
-            icon: meta.icon
+            color: meta.color, bg: meta.bg, icon: meta.icon
           };
         })
         .sort((a, b) => b.amount - a.amount);
@@ -589,9 +559,7 @@
       el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
       el.innerHTML = `<span>${escapeHtml(message)}</span>`;
       container.appendChild(el);
-      requestAnimationFrame(() => {
-        el.classList.remove('translate-y-2', 'opacity-0');
-      });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
       setTimeout(() => {
         el.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => el.remove(), 300);
@@ -600,12 +568,9 @@
 
     function pushNotification(title, message, type = 'info') {
       state.notifications.unshift({
-        id: uid('notif'),
-        title,
-        message,
+        id: uid('notif'), title, message,
         time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-        read: false,
-        type
+        read: false, type
       });
       if (state.notifications.length > 25) state.notifications.pop();
       saveState();
@@ -655,7 +620,7 @@
     }
 
     // =========================================================================
-    // 7. CRUD OPERATIONS (WITH SUPABASE REALTIME SYNC)
+    // 7. CRUD OPERATIONS (WITH FIREBASE FIRESTORE REAL-TIME SYNC)
     // =========================================================================
     async function addTransactionRecord(tx) {
       const record = {
@@ -673,7 +638,6 @@
       state.transactions.unshift(record);
       saveState();
 
-      // Check monthly budget alert
       if (record.type === 'expense') {
         const currentTotal = computeMetrics(getPeriodTransactions()).totalExpense;
         if (state.settings.monthlyBudget > 0 && currentTotal > state.settings.monthlyBudget) {
@@ -686,17 +650,15 @@
         `${record.title} — ${formatMoney(record.amount)}`,
         'success'
       );
-      showToast('Transaction saved successfully!', 'success');
+      showToast('Transaction saved!', 'success');
 
-      // Sync to Supabase if connected
-      if (supabaseClient && supabaseUser) {
+      if (fbDb && fbUser) {
         try {
-          await supabaseClient.from('transactions').insert([{ ...record, user_id: supabaseUser.id }]);
+          await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(record.id).set(record);
         } catch (err) {
-          console.warn('Supabase insert error:', err);
+          showToast('Cloud sync failed: ' + err.message, 'error');
         }
       }
-
       renderCurrentPage();
     }
 
@@ -707,11 +669,11 @@
       saveState();
       showToast('Transaction updated!', 'success');
 
-      if (supabaseClient && supabaseUser) {
+      if (fbDb && fbUser) {
         try {
-          await supabaseClient.from('transactions').update(state.transactions[idx]).eq('id', id);
+          await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).set(state.transactions[idx]);
         } catch (err) {
-          console.warn('Supabase update error:', err);
+          showToast('Cloud update failed: ' + err.message, 'error');
         }
       }
       renderCurrentPage();
@@ -722,11 +684,11 @@
       saveState();
       showToast('Transaction deleted.', 'info');
 
-      if (supabaseClient && supabaseUser) {
+      if (fbDb && fbUser) {
         try {
-          await supabaseClient.from('transactions').delete().eq('id', id);
+          await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).delete();
         } catch (err) {
-          console.warn('Supabase delete error:', err);
+          showToast('Cloud delete failed: ' + err.message, 'error');
         }
       }
       closeModal();
@@ -747,6 +709,22 @@
       `);
     }
 
+    async function syncGoalToFirestore(goal) {
+      if (fbDb && fbUser) {
+        try {
+          await fbDb.collection('users').doc(fbUser.uid).collection('goals').doc(goal.id).set(goal);
+        } catch (err) { console.warn('Goal sync error:', err); }
+      }
+    }
+
+    async function deleteGoalFromFirestore(id) {
+      if (fbDb && fbUser) {
+        try {
+          await fbDb.collection('users').doc(fbUser.uid).collection('goals').doc(id).delete();
+        } catch (err) { console.warn('Goal delete error:', err); }
+      }
+    }
+
     // =========================================================================
     // 8. NAVIGATION & HEADER INTERACTIONS
     // =========================================================================
@@ -757,9 +735,7 @@
         return `
           <button onclick="navigateTo('${item.id}')"
             class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-              active
-                ? 'nav-active text-white'
-                : 'text-purple-200/80 hover:text-white hover:bg-white/10'
+              active ? 'nav-active text-white' : 'text-purple-200/80 hover:text-white hover:bg-white/10'
             }">
             <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
             <span>${item.label}</span>
@@ -767,7 +743,6 @@
         `;
       }).join('');
 
-      // Highlight mobile bottom nav
       document.querySelectorAll('.mnav-btn').forEach(btn => {
         const isActive = btn.dataset.mnav === currentPage;
         btn.classList.toggle('text-purple-700', isActive);
@@ -787,13 +762,8 @@
     function toggleMobileSidebar(open) {
       const sb = document.getElementById('sidebar');
       const bd = document.getElementById('mobile-backdrop');
-      if (open) {
-        sb.classList.remove('-translate-x-full');
-        bd.classList.remove('hidden');
-      } else {
-        sb.classList.add('-translate-x-full');
-        bd.classList.add('hidden');
-      }
+      sb.classList.toggle('-translate-x-full', !open);
+      bd.classList.toggle('hidden', !open);
     }
 
     function toggleNotifications() {
@@ -865,25 +835,18 @@
       renderCurrentPage();
     }
 
-    // =========================================================================
-    // 9. DESTROY OLD CHARTS HELPER
-    // =========================================================================
     function destroyAllCharts() {
       Object.keys(charts).forEach(k => {
-        if (charts[k]) {
-          charts[k].destroy();
-          delete charts[k];
-        }
+        if (charts[k]) { charts[k].destroy(); delete charts[k]; }
       });
     }
 
     // =========================================================================
-    // 10. PAGE ROUTER
+    // 9. PAGE ROUTER
     // =========================================================================
     function renderCurrentPage() {
       destroyAllCharts();
       const container = document.getElementById('page-container');
-
       switch (currentPage) {
         case 'dashboard': renderDashboardPage(container); break;
         case 'add-transaction': renderAddTransactionPage(container); break;
@@ -895,7 +858,6 @@
         case 'settings': renderSettingsPage(container); break;
         default: renderDashboardPage(container);
       }
-
       lucide.createIcons();
     }
 
@@ -909,21 +871,16 @@
       const yearTxns = getYearTransactions(selectedYear);
       const yearMetrics = computeMetrics(yearTxns);
       const avgMonthlySpend = yearMetrics.totalExpense / 12;
-      const recentTxns = [...state.transactions]
-        .sort((a, b) => new Date(b.date) - new Date(a.date))
-        .slice(0, 5);
+      const recentTxns = [...state.transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
 
       const salaryIncome = periodTxns.filter(t => t.type === 'income' && t.source !== 'Borrowed Money').reduce((s, t) => s + Number(t.amount), 0);
       const borrowedIncome = periodTxns.filter(t => t.type === 'income' && t.source === 'Borrowed Money').reduce((s, t) => s + Number(t.amount), 0);
       const salaryPct = metrics.totalIncome > 0 ? Math.round((salaryIncome / metrics.totalIncome) * 100) : 0;
       const borrowedPct = metrics.totalIncome > 0 ? Math.round((borrowedIncome / metrics.totalIncome) * 100) : 0;
-
       const periodText = viewMode === 'yearly' ? `Year ${selectedYear}` : 'This Month';
 
       container.innerHTML = `
-        <!-- 5 PASTEL FINANCIAL SUMMARY CARDS -->
         <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5 mb-5">
-          <!-- Total Income -->
           <div class="card-hover rounded-2xl p-4 bg-[#DCFCE7] dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-emerald-900/60 flex items-center justify-center text-emerald-600 dark:text-emerald-300 shadow-sm shrink-0">
               <i data-lucide="briefcase" class="w-5 h-5"></i>
@@ -934,7 +891,6 @@
             </div>
           </div>
 
-          <!-- Total Expenditure -->
           <div class="card-hover rounded-2xl p-4 bg-[#FCE7F3] dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/50 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-300 shadow-sm shrink-0">
               <i data-lucide="trending-up" class="w-5 h-5"></i>
@@ -945,7 +901,6 @@
             </div>
           </div>
 
-          <!-- Total Savings -->
           <div class="card-hover rounded-2xl p-4 bg-[#DBEAFE] dark:bg-blue-950/50 border border-blue-200/70 dark:border-blue-800/50 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-blue-900/60 flex items-center justify-center text-blue-600 dark:text-blue-300 shadow-sm shrink-0">
               <i data-lucide="piggy-bank" class="w-5 h-5"></i>
@@ -956,7 +911,6 @@
             </div>
           </div>
 
-          <!-- Salary Spent -->
           <div class="card-hover rounded-2xl p-4 bg-[#EDE9FE] dark:bg-purple-950/60 border border-purple-200/70 dark:border-purple-800/50 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-purple-900/60 flex items-center justify-center text-purple-600 dark:text-purple-300 shadow-sm shrink-0">
               <i data-lucide="coins" class="w-5 h-5"></i>
@@ -967,7 +921,6 @@
             </div>
           </div>
 
-          <!-- Borrowed Spent -->
           <div class="card-hover rounded-2xl p-4 bg-[#FFEDD5] dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-800/50 flex items-center gap-3.5 sm:col-span-2 md:col-span-1">
             <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-orange-900/60 flex items-center justify-center text-orange-600 dark:text-orange-300 shadow-sm shrink-0">
               <i data-lucide="handshake" class="w-5 h-5"></i>
@@ -979,13 +932,9 @@
           </div>
         </section>
 
-        <!-- MAIN 12-COLUMN GRID (Left 8 cols: Charts & Lists | Right 4 cols: Quick Add Transaction) -->
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-5">
-          <!-- LEFT 8 COLUMNS -->
           <div class="xl:col-span-8 flex flex-col gap-5">
-            <!-- Row 1: Expense Breakdown + Income vs Expense -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <!-- Expense Breakdown Card -->
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40">
                 <div class="flex items-center justify-between mb-4">
                   <h3 class="text-base font-bold text-slate-900 dark:text-white">
@@ -1019,7 +968,6 @@
                 </div>
               </div>
 
-              <!-- Income vs Expense Card -->
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
                 <div class="flex items-center justify-between mb-2">
                   <h3 class="text-base font-bold text-slate-900 dark:text-white">
@@ -1030,9 +978,7 @@
                     <span class="flex items-center gap-1 text-rose-500"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Expense</span>
                   </div>
                 </div>
-                <div class="h-44 w-full">
-                  <canvas id="chart-income-expense"></canvas>
-                </div>
+                <div class="h-44 w-full"><canvas id="chart-income-expense"></canvas></div>
                 <div class="grid grid-cols-2 gap-2 pt-2 border-t border-purple-50 dark:border-purple-900/40 text-center">
                   <div>
                     <p class="text-sm font-extrabold text-slate-900 dark:text-white">${formatMoney(metrics.totalIncome)}</p>
@@ -1046,9 +992,7 @@
               </div>
             </div>
 
-            <!-- Row 2: Income Sources + Top Categories + Recent Transactions -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <!-- Income Sources Card -->
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-4">
@@ -1093,7 +1037,6 @@
                 </div>
               </div>
 
-              <!-- Top Categories Card -->
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-3.5">
@@ -1121,7 +1064,6 @@
                 </button>
               </div>
 
-              <!-- Recent Transactions Card -->
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-3.5">
@@ -1158,7 +1100,6 @@
             </div>
           </div>
 
-          <!-- RIGHT 4 COLUMNS: QUICK ADD TRANSACTION PANEL -->
           <div class="xl:col-span-4 bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
             <div>
               <div class="flex items-center gap-2.5 mb-4">
@@ -1168,15 +1109,14 @@
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Add Transaction</h3>
               </div>
 
-              <!-- Type Tabs -->
               <div class="grid grid-cols-3 gap-2 mb-4">
-                <button type="button" onclick="setQuickType('expense')" id="qtab-expense" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${quickTxnType === 'expense' ? 'purple-gradient text-white shadow-sm' : 'bg-purple-50 dark:bg-purple-900/30 text-slate-600 dark:text-purple-200'}">
+                <button type="button" onclick="setQuickType('expense')" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${quickTxnType === 'expense' ? 'purple-gradient text-white shadow-sm' : 'bg-purple-50 dark:bg-purple-900/30 text-slate-600 dark:text-purple-200'}">
                   <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i> Expense
                 </button>
-                <button type="button" onclick="setQuickType('income')" id="qtab-income" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${quickTxnType === 'income' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300'}">
+                <button type="button" onclick="setQuickType('income')" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${quickTxnType === 'income' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300'}">
                   <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i> Income
                 </button>
-                <button type="button" onclick="setQuickType('transfer')" id="qtab-transfer" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${quickTxnType === 'transfer' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-purple-900/30 text-slate-600 dark:text-purple-200'}">
+                <button type="button" onclick="setQuickType('transfer')" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${quickTxnType === 'transfer' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-purple-900/30 text-slate-600 dark:text-purple-200'}">
                   <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Transfer
                 </button>
               </div>
@@ -1220,15 +1160,9 @@
                     <div>
                       <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1.5">Source (From) <span class="text-rose-500">*</span></label>
                       <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700 dark:text-purple-100">
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                          <input type="radio" name="q-source" value="Salary" checked class="accent-purple-600" /> Salary
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                          <input type="radio" name="q-source" value="Borrowed Money" class="accent-purple-600" /> Borrowed Money
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                          <input type="radio" name="q-source" value="Other Funds" class="accent-purple-600" /> Other
-                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q-source" value="Salary" checked class="accent-purple-600" /> Salary</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q-source" value="Borrowed Money" class="accent-purple-600" /> Borrowed Money</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q-source" value="Other Funds" class="accent-purple-600" /> Other</label>
                       </div>
                     </div>
                   ` : ''}
@@ -1254,9 +1188,7 @@
           </div>
         </section>
 
-        <!-- BOTTOM ROW: YEARLY SUMMARY + MONTHLY SPEND TREND -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <!-- Yearly Summary -->
           <div class="lg:col-span-7 bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40">
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-4">Yearly Summary (${selectedYear})</h3>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1279,17 +1211,13 @@
             </div>
           </div>
 
-          <!-- Monthly Spend Trend -->
           <div class="lg:col-span-5 bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40">
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3">Monthly Spend Trend (${selectedYear})</h3>
-            <div class="h-36 w-full">
-              <canvas id="chart-monthly-trend"></canvas>
-            </div>
+            <div class="h-36 w-full"><canvas id="chart-monthly-trend"></canvas></div>
           </div>
         </section>
       `;
 
-      // Render Charts
       initDashboardCharts(breakdown, metrics, computeMonthlyTrend(selectedYear));
     }
 
@@ -1304,52 +1232,21 @@
       const date = document.getElementById('q-date').value;
       const notes = document.getElementById('q-notes').value.trim();
 
-      if (!amount || amount <= 0) {
-        showToast('Please enter a valid amount.', 'error');
-        return;
-      }
+      if (!amount || amount <= 0) { showToast('Please enter a valid amount.', 'error'); return; }
 
       if (quickTxnType === 'transfer') {
         const from = document.getElementById('q-from').value;
         const to = document.getElementById('q-to').value;
-        if (from === to) {
-          showToast('Source and destination accounts must be different.', 'warning');
-          return;
-        }
-        addTransactionRecord({
-          type: 'transfer',
-          title: notes || `Transfer: ${from} → ${to}`,
-          amount,
-          category: 'Transfer',
-          source: from,
-          toSource: to,
-          date,
-          notes
-        });
+        if (from === to) { showToast('Source and destination accounts must be different.', 'warning'); return; }
+        addTransactionRecord({ type: 'transfer', title: notes || `Transfer: ${from} → ${to}`, amount, category: 'Transfer', source: from, toSource: to, date, notes });
       } else if (quickTxnType === 'income') {
         const source = document.getElementById('q-category').value;
-        addTransactionRecord({
-          type: 'income',
-          title: notes || `${source} Credited`,
-          amount,
-          category: source,
-          source,
-          date,
-          notes
-        });
+        addTransactionRecord({ type: 'income', title: notes || `${source} Credited`, amount, category: source, source, date, notes });
       } else {
         const category = document.getElementById('q-category').value;
         const sourceEl = document.querySelector('input[name="q-source"]:checked');
         const source = sourceEl ? sourceEl.value : 'Salary';
-        addTransactionRecord({
-          type: 'expense',
-          title: notes || category,
-          amount,
-          category,
-          source,
-          date,
-          notes
-        });
+        addTransactionRecord({ type: 'expense', title: notes || category, amount, category, source, date, notes });
       }
     }
 
@@ -1358,7 +1255,6 @@
       const textColor = isDark ? '#C4B5FD' : '#64748B';
       const gridColor = isDark ? 'rgba(139, 92, 246, 0.12)' : 'rgba(139, 92, 246, 0.08)';
 
-      // 1. Doughnut Chart
       const ctx1 = document.getElementById('chart-expense-doughnut');
       if (ctx1) {
         charts.doughnut = new Chart(ctx1, {
@@ -1368,97 +1264,55 @@
             datasets: [{
               data: breakdown.length ? breakdown.map(b => b.amount) : [1],
               backgroundColor: breakdown.length ? breakdown.map(b => b.color) : ['#E2E8F0'],
-              borderWidth: 0,
-              hoverOffset: 6
+              borderWidth: 0, hoverOffset: 6
             }]
           },
           options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '70%',
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => ` ${ctx.label}: ${formatMoney(ctx.raw)}`
-                }
-              }
-            }
+            responsive: true, maintainAspectRatio: false, cutout: '70%',
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${formatMoney(ctx.raw)}` } } }
           }
         });
       }
 
-      // 2. Income vs Expense Bar Chart
       const ctx2 = document.getElementById('chart-income-expense');
       if (ctx2) {
         charts.bar = new Chart(ctx2, {
           type: 'bar',
           data: {
             labels: ['Income', 'Expense'],
-            datasets: [{
-              data: [metrics.totalIncome, metrics.totalExpense],
-              backgroundColor: ['#22C55E', '#EF4444'],
-              borderRadius: 10,
-              barPercentage: 0.55
-            }]
+            datasets: [{ data: [metrics.totalIncome, metrics.totalExpense], backgroundColor: ['#22C55E', '#EF4444'], borderRadius: 10, barPercentage: 0.55 }]
           },
           options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: { callbacks: { label: ctx => ` ${formatMoney(ctx.raw)}` } }
-            },
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${formatMoney(ctx.raw)}` } } },
             scales: {
               x: { grid: { display: false }, ticks: { color: textColor, font: { weight: 'bold' } } },
-              y: {
-                beginAtZero: true,
-                grid: { color: gridColor },
-                ticks: { color: textColor, callback: v => formatAxis(v) }
-              }
+              y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => formatAxis(v) } }
             }
           }
         });
       }
 
-      // 3. Monthly Spend Trend Area Chart
       const ctx3 = document.getElementById('chart-monthly-trend');
       if (ctx3) {
         const grad = ctx3.getContext('2d').createLinearGradient(0, 0, 0, 140);
         grad.addColorStop(0, 'rgba(139, 67, 232, 0.35)');
         grad.addColorStop(1, 'rgba(139, 67, 232, 0.0)');
-
         charts.trend = new Chart(ctx3, {
           type: 'line',
           data: {
             labels: MONTHS,
             datasets: [{
-              label: 'Expenditure',
-              data: trendData,
-              borderColor: '#7C3AED',
-              backgroundColor: grad,
-              fill: true,
-              tension: 0.35,
-              pointRadius: 3.5,
-              pointBackgroundColor: '#5B16C9',
-              pointBorderColor: '#FFFFFF',
-              pointBorderWidth: 1.5
+              label: 'Expenditure', data: trendData, borderColor: '#7C3AED', backgroundColor: grad,
+              fill: true, tension: 0.35, pointRadius: 3.5, pointBackgroundColor: '#5B16C9', pointBorderColor: '#FFFFFF', pointBorderWidth: 1.5
             }]
           },
           options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: { callbacks: { label: ctx => ` ${formatMoney(ctx.raw)}` } }
-            },
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${formatMoney(ctx.raw)}` } } },
             scales: {
               x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
-              y: {
-                beginAtZero: true,
-                grid: { color: gridColor },
-                ticks: { color: textColor, font: { size: 10 }, callback: v => formatAxis(v) }
-              }
+              y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 }, callback: v => formatAxis(v) } }
             }
           }
         });
@@ -1515,9 +1369,6 @@
                   </select>
                 </div>
               </div>
-              <p class="text-xs text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 p-3 rounded-xl">
-                Note: Internal transfers move balances between accounts without inflating your total income or expenditure.
-              </p>
             ` : `
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -1564,15 +1415,11 @@
     // =========================================================================
     function renderTransactionsPage(container) {
       let list = [...state.transactions];
-
-      // Filters
       if (txFilters.search) {
         const q = txFilters.search.toLowerCase();
         list = list.filter(t =>
-          (t.title || '').toLowerCase().includes(q) ||
-          (t.category || '').toLowerCase().includes(q) ||
-          (t.source || '').toLowerCase().includes(q) ||
-          (t.notes || '').toLowerCase().includes(q)
+          (t.title || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) ||
+          (t.source || '').toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q)
         );
       }
       if (txFilters.type !== 'all') list = list.filter(t => t.type === txFilters.type);
@@ -1580,21 +1427,11 @@
       if (txFilters.source !== 'all') list = list.filter(t => t.source === txFilters.source);
 
       const now = new Date();
-      if (txFilters.period === 'daily') {
-        list = list.filter(t => new Date(t.date).toDateString() === now.toDateString());
-      } else if (txFilters.period === 'weekly') {
-        const weekAgo = new Date(now.getTime() - 7 * 86400000);
-        list = list.filter(t => new Date(t.date) >= weekAgo);
-      } else if (txFilters.period === 'monthly') {
-        list = list.filter(t => {
-          const d = new Date(t.date);
-          return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
-        });
-      } else if (txFilters.period === 'yearly') {
-        list = list.filter(t => new Date(t.date).getFullYear() === selectedYear);
-      }
+      if (txFilters.period === 'daily') list = list.filter(t => new Date(t.date).toDateString() === now.toDateString());
+      else if (txFilters.period === 'weekly') list = list.filter(t => new Date(t.date) >= new Date(now.getTime() - 7 * 86400000));
+      else if (txFilters.period === 'monthly') list = list.filter(t => { const d = new Date(t.date); return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear; });
+      else if (txFilters.period === 'yearly') list = list.filter(t => new Date(t.date).getFullYear() === selectedYear);
 
-      // Sorting
       if (txFilters.sort === 'newest') list.sort((a, b) => new Date(b.date) - new Date(a.date));
       if (txFilters.sort === 'oldest') list.sort((a, b) => new Date(a.date) - new Date(b.date));
       if (txFilters.sort === 'amount-desc') list.sort((a, b) => Number(b.amount) - Number(a.amount));
@@ -1617,31 +1454,26 @@
             </button>
           </div>
 
-          <!-- Filters Bar -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 mb-5">
             <input type="text" placeholder="Search..." value="${escapeHtml(txFilters.search)}"
               oninput="txFilters.search=this.value; txFilters.page=1; renderCurrentPage()"
               class="px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/30 dark:bg-[#120C24]" />
-
             <select onchange="txFilters.type=this.value; txFilters.page=1; renderCurrentPage()" class="px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
               <option value="all" ${txFilters.type==='all'?'selected':''}>All Types</option>
               <option value="expense" ${txFilters.type==='expense'?'selected':''}>Expenses</option>
               <option value="income" ${txFilters.type==='income'?'selected':''}>Income</option>
               <option value="transfer" ${txFilters.type==='transfer'?'selected':''}>Transfers</option>
             </select>
-
             <select onchange="txFilters.category=this.value; txFilters.page=1; renderCurrentPage()" class="px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
               <option value="all">All Categories</option>
               ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${txFilters.category===c.name?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}
             </select>
-
             <select onchange="txFilters.source=this.value; txFilters.page=1; renderCurrentPage()" class="px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
               <option value="all">All Sources</option>
               <option value="Salary" ${txFilters.source==='Salary'?'selected':''}>Salary</option>
               <option value="Borrowed Money" ${txFilters.source==='Borrowed Money'?'selected':''}>Borrowed Money</option>
               <option value="Other Funds" ${txFilters.source==='Other Funds'?'selected':''}>Other Funds</option>
             </select>
-
             <select onchange="txFilters.period=this.value; txFilters.page=1; renderCurrentPage()" class="px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
               <option value="all" ${txFilters.period==='all'?'selected':''}>All Time</option>
               <option value="daily" ${txFilters.period==='daily'?'selected':''}>Today</option>
@@ -1649,7 +1481,6 @@
               <option value="monthly" ${txFilters.period==='monthly'?'selected':''}>Selected Month</option>
               <option value="yearly" ${txFilters.period==='yearly'?'selected':''}>Selected Year</option>
             </select>
-
             <select onchange="txFilters.sort=this.value; renderCurrentPage()" class="px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
               <option value="newest" ${txFilters.sort==='newest'?'selected':''}>Newest First</option>
               <option value="oldest" ${txFilters.sort==='oldest'?'selected':''}>Oldest First</option>
@@ -1658,7 +1489,6 @@
             </select>
           </div>
 
-          <!-- Desktop Table -->
           <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -1693,12 +1523,8 @@
                         ${isInc ? '+' : (isTrf ? '' : '-')} ${formatMoney(tx.amount)}
                       </td>
                       <td class="py-3 px-3 text-right">
-                        <button onclick="openEditTransactionModal('${tx.id}')" class="p-1.5 rounded-lg text-purple-600 hover:bg-purple-100 dark:hover:bg-purple-900/40" title="Edit">
-                          <i data-lucide="edit-3" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="confirmDeleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40" title="Delete">
-                          <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
+                        <button onclick="openEditTransactionModal('${tx.id}')" class="p-1.5 rounded-lg text-purple-600 hover:bg-purple-100 dark:hover:bg-purple-900/40"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                        <button onclick="confirmDeleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                       </td>
                     </tr>
                   `;
@@ -1707,7 +1533,6 @@
             </table>
           </div>
 
-          <!-- Mobile Card List -->
           <div class="md:hidden space-y-3">
             ${pageItems.length ? pageItems.map(tx => {
               const isInc = tx.type === 'income';
@@ -1735,7 +1560,6 @@
             }).join('') : `<p class="py-8 text-center text-sm text-slate-400">No transactions found.</p>`}
           </div>
 
-          <!-- Pagination -->
           <div class="flex items-center justify-between pt-4 mt-4 border-t border-purple-100 dark:border-purple-900/40 text-xs">
             <span class="text-slate-500">Page ${txFilters.page} of ${totalPages}</span>
             <div class="flex gap-2">
@@ -1752,14 +1576,8 @@
       if (!tx) return;
       openModal('Edit Transaction', `
         <form onsubmit="handleEditTxSubmit(event, '${id}')" class="space-y-3.5">
-          <div>
-            <label class="block text-xs font-bold mb-1">Title</label>
-            <input type="text" id="ed-title" value="${escapeHtml(tx.title)}" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Amount</label>
-            <input type="number" step="0.01" id="ed-amount" value="${tx.amount}" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
+          <div><label class="block text-xs font-bold mb-1">Title</label><input type="text" id="ed-title" value="${escapeHtml(tx.title)}" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
+          <div><label class="block text-xs font-bold mb-1">Amount</label><input type="number" step="0.01" id="ed-amount" value="${tx.amount}" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
           <div>
             <label class="block text-xs font-bold mb-1">Category</label>
             <select id="ed-cat" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
@@ -1776,14 +1594,8 @@
               <option ${tx.source==='Other Funds'?'selected':''}>Other Funds</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Date & Time</label>
-            <input type="datetime-local" id="ed-date" value="${tx.date}" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Notes</label>
-            <input type="text" id="ed-notes" value="${escapeHtml(tx.notes || '')}" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
+          <div><label class="block text-xs font-bold mb-1">Date & Time</label><input type="datetime-local" id="ed-date" value="${tx.date}" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
+          <div><label class="block text-xs font-bold mb-1">Notes</label><input type="text" id="ed-notes" value="${escapeHtml(tx.notes || '')}" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
             <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Save Changes</button>
@@ -1810,7 +1622,6 @@
     // =========================================================================
     function renderCategoriesPage(container) {
       const periodTxns = getPeriodTransactions().filter(t => t.type === 'expense');
-
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
@@ -1839,11 +1650,7 @@
                       <p class="text-[11px] text-slate-400">Budget: ${cat.budget ? formatMoney(cat.budget) : 'No limit'}</p>
                     </div>
                   </div>
-                  <div class="flex gap-1">
-                    <button onclick="deleteCategory('${cat.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30" title="Delete">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
-                  </div>
+                  <button onclick="deleteCategory('${cat.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                 </div>
                 <div class="flex items-baseline justify-between text-xs mb-1.5">
                   <span class="font-bold text-slate-800 dark:text-white">${formatMoney(spent)} spent</span>
@@ -1862,18 +1669,9 @@
     function openAddCategoryModal() {
       openModal('Add New Category', `
         <form onsubmit="handleAddCategory(event)" class="space-y-3.5">
-          <div>
-            <label class="block text-xs font-bold mb-1">Category Name *</label>
-            <input type="text" id="nc-name" required placeholder="e.g., Gym, Subscriptions" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Monthly Budget Limit (Optional)</label>
-            <input type="number" id="nc-budget" placeholder="e.g., 5000" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Color</label>
-            <input type="color" id="nc-color" value="#7C3AED" class="w-full h-10 rounded-xl cursor-pointer" />
-          </div>
+          <div><label class="block text-xs font-bold mb-1">Category Name *</label><input type="text" id="nc-name" required placeholder="e.g., Gym, Subscriptions" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
+          <div><label class="block text-xs font-bold mb-1">Monthly Budget Limit (Optional)</label><input type="number" id="nc-budget" placeholder="e.g., 5000" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
+          <div><label class="block text-xs font-bold mb-1">Color</label><input type="color" id="nc-color" value="#7C3AED" class="w-full h-10 rounded-xl cursor-pointer" /></div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
             <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Create</button>
@@ -1908,7 +1706,6 @@
     function renderIncomeSourcesPage(container) {
       const periodTxns = getPeriodTransactions();
       const metrics = computeMetrics(periodTxns);
-
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
@@ -1926,7 +1723,6 @@
             const spent = periodTxns.filter(t => t.type === 'expense' && t.source === src.name).reduce((s, t) => s + Number(t.amount), 0);
             const remaining = Math.max(0, received - spent);
             const share = metrics.totalIncome > 0 ? Math.round((received / metrics.totalIncome) * 100) : 0;
-
             return `
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border ${src.isBorrowed ? 'border-orange-200 dark:border-orange-900/60' : 'border-purple-100/70 dark:border-purple-900/40'}">
                 <div class="flex items-center justify-between mb-3">
@@ -1944,20 +1740,10 @@
                   </div>
                   <span class="text-xs font-extrabold text-purple-600">${share}%</span>
                 </div>
-
                 <div class="grid grid-cols-3 gap-2 text-center pt-3 border-t border-purple-50 dark:border-purple-900/40">
-                  <div>
-                    <p class="text-[10px] text-slate-400">Received</p>
-                    <p class="text-xs font-extrabold text-emerald-600">${formatMoney(received)}</p>
-                  </div>
-                  <div>
-                    <p class="text-[10px] text-slate-400">Spent</p>
-                    <p class="text-xs font-extrabold text-rose-600">${formatMoney(spent)}</p>
-                  </div>
-                  <div>
-                    <p class="text-[10px] text-slate-400">Remaining</p>
-                    <p class="text-xs font-extrabold text-slate-900 dark:text-white">${formatMoney(remaining)}</p>
-                  </div>
+                  <div><p class="text-[10px] text-slate-400">Received</p><p class="text-xs font-extrabold text-emerald-600">${formatMoney(received)}</p></div>
+                  <div><p class="text-[10px] text-slate-400">Spent</p><p class="text-xs font-extrabold text-rose-600">${formatMoney(spent)}</p></div>
+                  <div><p class="text-[10px] text-slate-400">Remaining</p><p class="text-xs font-extrabold text-slate-900 dark:text-white">${formatMoney(remaining)}</p></div>
                 </div>
               </div>
             `;
@@ -1969,17 +1755,9 @@
     function openAddIncomeSourceModal() {
       openModal('Add Income Source', `
         <form onsubmit="handleAddIncomeSource(event)" class="space-y-3.5">
-          <div>
-            <label class="block text-xs font-bold mb-1">Source Name *</label>
-            <input type="text" id="ns-name" required placeholder="e.g., Rental Income" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Description</label>
-            <input type="text" id="ns-desc" placeholder="Short description" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
-          <label class="flex items-center gap-2 text-xs font-semibold">
-            <input type="checkbox" id="ns-borrowed" class="accent-orange-600" /> Track as Borrowed Money (Loan)
-          </label>
+          <div><label class="block text-xs font-bold mb-1">Source Name *</label><input type="text" id="ns-name" required placeholder="e.g., Rental Income" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
+          <div><label class="block text-xs font-bold mb-1">Description</label><input type="text" id="ns-desc" placeholder="Short description" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
+          <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" id="ns-borrowed" class="accent-orange-600" /> Track as Borrowed Money (Loan)</label>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
             <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Add Source</button>
@@ -1994,10 +1772,7 @@
       const description = document.getElementById('ns-desc').value.trim();
       const isBorrowed = document.getElementById('ns-borrowed').checked;
       state.incomeSources.push({
-        id: uid('src'),
-        name,
-        description,
-        isBorrowed,
+        id: uid('src'), name, description, isBorrowed,
         icon: isBorrowed ? 'handshake' : 'wallet',
         color: isBorrowed ? '#EA580C' : '#16A34A',
         bg: isBorrowed ? '#FFEDD5' : '#DCFCE7'
@@ -2043,11 +1818,8 @@
                         <p class="text-xs text-slate-400">Target Date: ${escapeHtml(g.targetDate || 'Flexible')}</p>
                       </div>
                     </div>
-                    <button onclick="deleteGoal('${g.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
+                    <button onclick="deleteGoal('${g.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                   </div>
-
                   <div class="flex items-baseline justify-between text-xs mb-2">
                     <span class="font-extrabold text-slate-900 dark:text-white">${formatMoney(g.saved)} <span class="font-normal text-slate-400">/ ${formatMoney(g.target)}</span></span>
                     <span class="font-extrabold text-purple-600">${pct}%</span>
@@ -2055,7 +1827,6 @@
                   <div class="h-2.5 bg-purple-100 dark:bg-purple-900/40 rounded-full overflow-hidden mb-3">
                     <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${g.color}"></div>
                   </div>
-
                   <div class="flex items-center justify-between pt-2 border-t border-purple-50 dark:border-purple-900/40">
                     <span class="text-xs text-slate-500">Remaining: <strong>${formatMoney(rem)}</strong></span>
                     <div class="flex gap-2">
@@ -2079,24 +1850,12 @@
     function openAddGoalModal() {
       openModal('Create Savings Goal', `
         <form onsubmit="handleAddGoal(event)" class="space-y-3.5">
-          <div>
-            <label class="block text-xs font-bold mb-1">Goal Name *</label>
-            <input type="text" id="ng-name" required placeholder="e.g., Emergency Fund" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
+          <div><label class="block text-xs font-bold mb-1">Goal Name *</label><input type="text" id="ng-name" required placeholder="e.g., Emergency Fund" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold mb-1">Target Amount *</label>
-              <input type="number" id="ng-target" required min="1" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Initial Saved</label>
-              <input type="number" id="ng-saved" value="0" min="0" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-            </div>
+            <div><label class="block text-xs font-bold mb-1">Target Amount *</label><input type="number" id="ng-target" required min="1" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
+            <div><label class="block text-xs font-bold mb-1">Initial Saved</label><input type="number" id="ng-saved" value="0" min="0" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
           </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Target Date</label>
-            <input type="date" id="ng-date" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
+          <div><label class="block text-xs font-bold mb-1">Target Date</label><input type="date" id="ng-date" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
             <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Create Goal</button>
@@ -2107,16 +1866,17 @@
 
     function handleAddGoal(e) {
       e.preventDefault();
-      state.goals.push({
+      const goal = {
         id: uid('goal'),
         name: document.getElementById('ng-name').value.trim(),
         target: Number(document.getElementById('ng-target').value),
         saved: Number(document.getElementById('ng-saved').value) || 0,
         targetDate: document.getElementById('ng-date').value,
-        icon: 'target',
-        color: '#7C3AED'
-      });
+        icon: 'target', color: '#7C3AED'
+      };
+      state.goals.push(goal);
       saveState();
+      syncGoalToFirestore(goal);
       closeModal();
       showToast('Savings goal created!', 'success');
       renderCurrentPage();
@@ -2127,10 +1887,7 @@
       if (!g) return;
       openModal(sign > 0 ? `Add Funds to ${g.name}` : `Withdraw from ${g.name}`, `
         <form onsubmit="handleAdjustGoal(event, '${id}', ${sign})" class="space-y-3.5">
-          <div>
-            <label class="block text-xs font-bold mb-1">Amount</label>
-            <input type="number" id="adj-amt" min="1" required placeholder="Enter amount" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-          </div>
+          <div><label class="block text-xs font-bold mb-1">Amount</label><input type="number" id="adj-amt" min="1" required placeholder="Enter amount" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" /></div>
           <div class="flex justify-end gap-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
             <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Confirm</button>
@@ -2146,6 +1903,7 @@
       if (!g) return;
       g.saved = Math.max(0, g.saved + sign * amt);
       saveState();
+      syncGoalToFirestore(g);
       closeModal();
       if (g.saved >= g.target) pushNotification('Goal Achieved!', `Congratulations! You reached your "${g.name}" goal!`, 'success');
       showToast('Goal balance updated!', 'success');
@@ -2155,12 +1913,13 @@
     function deleteGoal(id) {
       state.goals = state.goals.filter(g => g.id !== id);
       saveState();
+      deleteGoalFromFirestore(id);
       showToast('Goal deleted.', 'info');
       renderCurrentPage();
     }
 
     // =========================================================================
-    // PAGE 7: REPORTS & ANALYTICS (CSV, EXCEL, PRINT/PDF)
+    // PAGE 7: REPORTS & ANALYTICS
     // =========================================================================
     function renderReportsPage(container) {
       const yearTxns = getYearTransactions(selectedYear);
@@ -2188,22 +1947,10 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40">
-            <p class="text-xs text-slate-400">Earned Income (${selectedYear})</p>
-            <p class="text-xl font-extrabold text-emerald-600 mt-1">${formatMoney(ym.earnedIncome)}</p>
-          </div>
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40">
-            <p class="text-xs text-slate-400">Total Borrowed (${selectedYear})</p>
-            <p class="text-xl font-extrabold text-orange-600 mt-1">${formatMoney(ym.borrowedReceived)}</p>
-          </div>
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40">
-            <p class="text-xs text-slate-400">Salary Utilization</p>
-            <p class="text-xl font-extrabold text-purple-600 mt-1">${salaryUtilPct}%</p>
-          </div>
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40">
-            <p class="text-xs text-slate-400">Net Annual Savings</p>
-            <p class="text-xl font-extrabold text-blue-600 mt-1">${formatMoney(ym.totalSavings)}</p>
-          </div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Earned Income (${selectedYear})</p><p class="text-xl font-extrabold text-emerald-600 mt-1">${formatMoney(ym.earnedIncome)}</p></div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Total Borrowed (${selectedYear})</p><p class="text-xl font-extrabold text-orange-600 mt-1">${formatMoney(ym.borrowedReceived)}</p></div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Salary Utilization</p><p class="text-xl font-extrabold text-purple-600 mt-1">${salaryUtilPct}%</p></div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Net Annual Savings</p><p class="text-xl font-extrabold text-blue-600 mt-1">${formatMoney(ym.totalSavings)}</p></div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -2216,13 +1963,8 @@
             <div class="space-y-3 max-h-64 overflow-y-auto pr-1">
               ${breakdown.map(b => `
                 <div>
-                  <div class="flex justify-between text-xs font-semibold mb-1">
-                    <span>${escapeHtml(b.name)}</span>
-                    <span>${formatMoney(b.amount)} (${b.percent}%)</span>
-                  </div>
-                  <div class="h-2 bg-purple-100 dark:bg-purple-900/40 rounded-full overflow-hidden">
-                    <div class="h-full rounded-full" style="width:${b.percent}%; background:${b.color}"></div>
-                  </div>
+                  <div class="flex justify-between text-xs font-semibold mb-1"><span>${escapeHtml(b.name)}</span><span>${formatMoney(b.amount)} (${b.percent}%)</span></div>
+                  <div class="h-2 bg-purple-100 dark:bg-purple-900/40 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${b.percent}%; background:${b.color}"></div></div>
                 </div>
               `).join('') || '<p class="text-xs text-slate-400">No data for this year.</p>'}
             </div>
@@ -2234,23 +1976,8 @@
       if (ctx) {
         charts.reportMonthly = new Chart(ctx, {
           type: 'bar',
-          data: {
-            labels: MONTHS,
-            datasets: [{
-              label: 'Monthly Spend',
-              data: computeMonthlyTrend(selectedYear),
-              backgroundColor: '#7C3AED',
-              borderRadius: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              y: { beginAtZero: true, ticks: { callback: v => formatAxis(v) } }
-            }
-          }
+          data: { labels: MONTHS, datasets: [{ label: 'Monthly Spend', data: computeMonthlyTrend(selectedYear), backgroundColor: '#7C3AED', borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => formatAxis(v) } } } }
         });
       }
     }
@@ -2277,19 +2004,24 @@
       const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
     }
 
     // =========================================================================
-    // PAGE 8: SETTINGS & SUPABASE REALTIME SYNC
+    // PAGE 8: SETTINGS & FIREBASE CLOUD SYNC (GMAIL + EMAIL VERIFICATION)
     // =========================================================================
+    function setAuthTab(tab) {
+      authTab = tab;
+      renderCurrentPage();
+    }
+
     function renderSettingsPage(container) {
       const s = state.settings;
+      const fc = s.firebaseConfig || {};
+      const linkedEmail = fbUser && fbUser.email ? fbUser.email : null;
+
       container.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <!-- General Preferences -->
@@ -2330,35 +2062,79 @@
             </div>
           </div>
 
-          <!-- Supabase Realtime Cloud Sync -->
+          <!-- Firebase Cloud Sync (Google + Verified Email Registration/Login) -->
           <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-6 card-shadow border border-purple-100/70 dark:border-purple-900/40 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Supabase Real-Time Cloud Sync</h3>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${supabaseUser ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}">
-                ${supabaseUser ? 'Connected' : 'Local Mode'}
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Firebase Real-Time Cloud Sync</h3>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${fbUser ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}">
+                ${fbUser ? 'Verified & Connected' : 'Local Mode'}
               </span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-purple-200/70">
-              Connect your free Supabase project to sync transactions in real time across your desktop, laptop, and mobile devices.
-            </p>
-            <form onsubmit="connectSupabase(event)" class="space-y-3">
+
+            <!-- Firebase Config Inputs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-xs font-bold mb-1">Supabase Project URL</label>
-                <input type="url" id="sb-url" value="${escapeHtml(s.supabaseUrl || '')}" placeholder="https://xxxx.supabase.co" class="w-full px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+                <label class="block text-[11px] font-bold mb-1">API Key</label>
+                <input type="text" id="fb-apikey" value="${escapeHtml(fc.apiKey || '')}" placeholder="AIzaSy..." class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
               </div>
               <div>
-                <label class="block text-xs font-bold mb-1">Supabase Anon Public Key</label>
-                <input type="password" id="sb-key" value="${escapeHtml(s.supabaseKey || '')}" placeholder="eyJhbGciOi..." class="w-full px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+                <label class="block text-[11px] font-bold mb-1">Project ID</label>
+                <input type="text" id="fb-projectid" value="${escapeHtml(fc.projectId || '')}" placeholder="my-finance-app" class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
               </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <input type="email" id="sb-email" placeholder="Account Email" class="px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-                <input type="password" id="sb-pass" placeholder="Password" class="px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+              <div>
+                <label class="block text-[11px] font-bold mb-1">Auth Domain</label>
+                <input type="text" id="fb-authdomain" value="${escapeHtml(fc.authDomain || '')}" placeholder="my-finance-app.firebaseapp.com" class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
               </div>
-              <div class="flex flex-wrap gap-2 pt-1">
-                <button type="submit" class="px-4 py-2 rounded-xl purple-gradient text-white text-xs font-bold shadow">Login & Sync</button>
-                ${supabaseUser ? `<button type="button" onclick="logoutSupabase()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Disconnect</button>` : ''}
+              <div>
+                <label class="block text-[11px] font-bold mb-1">App ID</label>
+                <input type="text" id="fb-appid" value="${escapeHtml(fc.appId || '')}" placeholder="1:123456:web:abc" class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
               </div>
-            </form>
+            </div>
+
+            ${fbUser ? `
+              <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-1 text-xs">
+                <p class="font-bold text-emerald-800 dark:text-emerald-200">Account Verified & Syncing Live</p>
+                <p class="text-slate-600 dark:text-purple-200">Signed in as: <strong>${escapeHtml(linkedEmail)}</strong></p>
+              </div>
+              <button type="button" onclick="logoutFirebase()" class="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 text-xs font-bold">
+                Sign Out / Disconnect
+              </button>
+            ` : `
+              <div class="space-y-3 pt-1">
+                <button type="button" onclick="loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-[#120C24] border border-purple-200 dark:border-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/30 text-slate-800 dark:text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                  Continue with Google (Gmail)
+                </button>
+
+                <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                  <div class="flex-1 h-px bg-purple-100 dark:bg-purple-900"></div>
+                  <span>OR USE EMAIL & VERIFICATION</span>
+                  <div class="flex-1 h-px bg-purple-100 dark:bg-purple-900"></div>
+                </div>
+
+                <!-- Login / Register Switcher -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-purple-50 dark:bg-[#120C24]">
+                  <button type="button" onclick="setAuthTab('login')" class="py-1.5 rounded-lg text-xs font-bold transition ${authTab === 'login' ? 'purple-gradient text-white shadow-sm' : 'text-slate-600 dark:text-purple-200'}">
+                    Existing User Login
+                  </button>
+                  <button type="button" onclick="setAuthTab('register')" class="py-1.5 rounded-lg text-xs font-bold transition ${authTab === 'register' ? 'purple-gradient text-white shadow-sm' : 'text-slate-600 dark:text-purple-200'}">
+                    New User Register
+                  </button>
+                </div>
+
+                <form onsubmit="${authTab === 'register' ? 'registerWithEmail(event)' : 'loginWithEmail(event)'}" class="space-y-2.5">
+                  <input type="email" id="fb-email" required placeholder="Enter your Gmail / Email" class="w-full px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+                  <input type="password" id="fb-pass" required minlength="6" placeholder="Password (min. 6 characters)" class="w-full px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+                  <button type="submit" class="w-full py-2.5 rounded-xl purple-gradient text-white text-xs font-bold shadow">
+                    ${authTab === 'register' ? 'Register & Send Verification Email' : 'Verify & Log In'}
+                  </button>
+                </form>
+
+                <div id="verify-notice" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+                  Verification email sent! Please check your inbox (and Spam folder), click the verification link, and then log in.
+                </div>
+              </div>
+            `}
           </div>
         </div>
       `;
@@ -2382,7 +2158,7 @@
 
     function clearAllDataConfirm() {
       openModal('Reset All Data to ₹0', `
-        <p class="text-sm text-slate-600 dark:text-purple-200 mb-4">This will permanently remove all transactions and goals from this browser and reset everything to ₹0. Continue?</p>
+        <p class="text-sm text-slate-600 dark:text-purple-200 mb-4">This will permanently remove all local transactions and goals and reset everything to ₹0. Continue?</p>
         <div class="flex justify-end gap-2">
           <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
           <button onclick="state = buildEmptyData(); saveState(); closeModal(); applyThemeAndProfile(); renderCurrentPage(); showToast('All data reset to ₹0.','info');" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">Reset to ₹0</button>
@@ -2390,85 +2166,128 @@
       `);
     }
 
-    async function connectSupabase(e) {
-      e.preventDefault();
-      const url = document.getElementById('sb-url').value.trim();
-      const key = document.getElementById('sb-key').value.trim();
-      const email = document.getElementById('sb-email').value.trim();
-      const password = document.getElementById('sb-pass').value;
+    function startFirebaseListeners(user) {
+      fbUser = user;
+      document.getElementById('live-status-text').textContent = 'Firebase Realtime';
+      document.getElementById('menu-sync-status').textContent = 'Firebase Cloud Synced';
 
-      if (!url || !key || !email || !password) {
-        showToast('Please fill in Supabase URL, Anon Key, Email & Password.', 'warning');
-        return;
-      }
+      if (unsubTxns) unsubTxns();
+      if (unsubGoals) unsubGoals();
 
-      try {
-        state.settings.supabaseUrl = url;
-        state.settings.supabaseKey = key;
-        saveState();
-
-        supabaseClient = window.supabase.createClient(url, key);
-        let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) {
-          const signUpRes = await supabaseClient.auth.signUp({ email, password });
-          if (signUpRes.error) throw signUpRes.error;
-          data = signUpRes.data;
-        }
-        supabaseUser = data.user;
-
-        // Fetch existing cloud transactions for this account
-        const { data: cloudTxns, error: fetchErr } = await supabaseClient
-          .from('transactions')
-          .select('*')
-          .order('date', { ascending: false });
-
-        if (!fetchErr && cloudTxns) {
-          state.transactions = cloudTxns;
+      unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
+        .orderBy('date', 'desc')
+        .onSnapshot(snap => {
+          state.transactions = snap.docs.map(d => d.data());
           saveState();
-        }
+          renderCurrentPage();
+        }, err => console.warn('Transactions snapshot error:', err));
 
-        document.getElementById('live-status-text').textContent = 'Supabase Realtime';
-        document.getElementById('menu-sync-status').textContent = 'Supabase Cloud Synced';
+      unsubGoals = fbDb.collection('users').doc(user.uid).collection('goals')
+        .onSnapshot(snap => {
+          state.goals = snap.docs.map(d => d.data());
+          saveState();
+          if (currentPage === 'savings-goals') renderCurrentPage();
+        }, err => console.warn('Goals snapshot error:', err));
+    }
 
-        // Subscribe to real-time transaction changes across all devices
-        if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
-        realtimeChannel = supabaseClient
-          .channel('public:transactions')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, payload => {
-            if (payload.eventType === 'INSERT' && !state.transactions.some(t => t.id === payload.new.id)) {
-              state.transactions.unshift(payload.new);
-            } else if (payload.eventType === 'UPDATE') {
-              const i = state.transactions.findIndex(t => t.id === payload.new.id);
-              if (i !== -1) state.transactions[i] = payload.new;
-            } else if (payload.eventType === 'DELETE') {
-              state.transactions = state.transactions.filter(t => t.id !== payload.old.id);
-            }
-            saveState();
-            renderCurrentPage();
-          })
-          .subscribe();
+    function initFirebaseApp(config) {
+      if (!config || !config.apiKey || !config.projectId) return false;
+      if (!firebase.apps.length) {
+        firebase.initializeApp(config);
+      }
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+      return true;
+    }
 
-        showToast('Connected to Supabase Realtime!', 'success');
+    function getAndInitConfigFromUI() {
+      const config = {
+        apiKey: document.getElementById('fb-apikey').value.trim(),
+        projectId: document.getElementById('fb-projectid').value.trim(),
+        authDomain: document.getElementById('fb-authdomain').value.trim(),
+        appId: document.getElementById('fb-appid').value.trim()
+      };
+      if (!config.apiKey || !config.projectId || !config.authDomain) {
+        showToast('Please enter API Key, Project ID, and Auth Domain first.', 'warning');
+        return false;
+      }
+      state.settings.firebaseConfig = config;
+      saveState();
+      return initFirebaseApp(config);
+    }
+
+    // 1. Google (Gmail) Sign-In
+    async function loginWithGoogle() {
+      if (!getAndInitConfigFromUI()) return;
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        const result = await fbAuth.signInWithPopup(provider);
+        startFirebaseListeners(result.user);
+        showToast('Signed in with Google!', 'success');
         renderCurrentPage();
       } catch (err) {
-        showToast(`Supabase Error: ${err.message}`, 'error');
+        showToast(`Google Sign-In Error: ${err.message}`, 'error');
       }
     }
 
-    async function logoutSupabase() {
-      if (supabaseClient) {
-        await supabaseClient.auth.signOut();
-        if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
+    // 2. New User Registration + Send Verification Email
+    async function registerWithEmail(e) {
+      e.preventDefault();
+      if (!getAndInitConfigFromUI()) return;
+      const email = document.getElementById('fb-email').value.trim();
+      const password = document.getElementById('fb-pass').value;
+
+      try {
+        const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+        await cred.user.sendEmailVerification();
+        await fbAuth.signOut();
+        document.getElementById('verify-notice').classList.remove('hidden');
+        showToast('Registered! Check your email for the verification link.', 'success');
+      } catch (err) {
+        showToast(`Registration Error: ${err.message}`, 'error');
       }
-      supabaseUser = null;
+    }
+
+    // 3. Existing User Login (Requires Verified Email)
+    async function loginWithEmail(e) {
+      e.preventDefault();
+      if (!getAndInitConfigFromUI()) return;
+      const email = document.getElementById('fb-email').value.trim();
+      const password = document.getElementById('fb-pass').value;
+
+      try {
+        const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+        await cred.user.reload();
+
+        if (!cred.user.emailVerified) {
+          await cred.user.sendEmailVerification();
+          await fbAuth.signOut();
+          document.getElementById('verify-notice').classList.remove('hidden');
+          showToast('Email not verified yet. A fresh verification link was sent to your inbox.', 'warning');
+          return;
+        }
+
+        startFirebaseListeners(cred.user);
+        showToast('Verified & Logged In!', 'success');
+        renderCurrentPage();
+      } catch (err) {
+        showToast(`Login Error: ${err.message}`, 'error');
+      }
+    }
+
+    async function logoutFirebase() {
+      if (unsubTxns) unsubTxns();
+      if (unsubGoals) unsubGoals();
+      if (fbAuth) await fbAuth.signOut();
+      fbUser = null;
       document.getElementById('live-status-text').textContent = 'Live Updates';
       document.getElementById('menu-sync-status').textContent = 'Local Live Mode';
-      showToast('Disconnected from Supabase.', 'info');
+      showToast('Disconnected from Firebase.', 'info');
       renderCurrentPage();
     }
 
     // =========================================================================
-    // 11. BOOTSTRAP APPLICATION
+    // 10. BOOTSTRAP APPLICATION
     // =========================================================================
     document.addEventListener('click', e => {
       if (!e.target.closest('#notif-dropdown') && !e.target.closest('[onclick="toggleNotifications()"]')) {
@@ -2485,6 +2304,14 @@
       renderSidebar();
       renderNotifications();
       renderCurrentPage();
+
+      // Auto-reconnect Firebase only if config is saved and email is verified
+      const savedCfg = state.settings.firebaseConfig;
+      if (initFirebaseApp(savedCfg)) {
+        fbAuth.onAuthStateChanged(user => {
+          if (user && user.emailVerified) startFirebaseListeners(user);
+        });
+      }
     });
   </script>
 </body>
