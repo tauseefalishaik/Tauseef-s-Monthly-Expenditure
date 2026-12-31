@@ -324,6 +324,9 @@
                 <button onclick="openChangePasscodeModal(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
                   <i data-lucide="key-round" class="w-4 h-4 text-purple-600"></i> Change Passcode
                 </button>
+                <button onclick="openPaydaySettingsModal(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                  <i data-lucide="calendar-clock" class="w-4 h-4 text-purple-600"></i> Payday & Carry-Forward
+                </button>
                 <div class="my-1 border-t border-purple-50 dark:border-purple-900/40"></div>
                 <button onclick="logoutFirebase(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 font-semibold">
                   <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
@@ -503,7 +506,9 @@
           profilePhoto: '',
           currency: 'INR',
           darkMode: false,
-          monthlyBudget: 0
+          monthlyBudget: 0,
+          paydayStart: 1,
+          carryForward: true
         }
       };
     }
@@ -546,7 +551,11 @@
         const raw = localStorage.getItem(`tauseef_finance_user_${uid}`);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.transactions)) return parsed;
+          if (parsed && Array.isArray(parsed.transactions)) {
+            if (typeof parsed.settings.paydayStart === 'undefined') parsed.settings.paydayStart = 1;
+            if (typeof parsed.settings.carryForward === 'undefined') parsed.settings.carryForward = true;
+            return parsed;
+          }
         }
       } catch (e) { console.warn('Local cache load error:', e); }
       return buildEmptyData(fallbackName);
@@ -561,7 +570,7 @@
     }
 
     // =========================================================================
-    // 4. AUTHENTICATION & PER-USER PASSCODE GATE LOGIC
+    // 4. AUTHENTICATION, PASSCODE GATE & PAYDAY PREFERENCES
     // =========================================================================
     function switchAuthMode(mode) {
       authMode = mode;
@@ -647,7 +656,6 @@
       }
     }
 
-    // SHA-256 Passcode Hasher (plaintext passcode is never stored anywhere)
     async function hashPasscode(uid, passcode) {
       const data = new TextEncoder().encode(`${uid}:${passcode}`);
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -785,6 +793,81 @@
       showToast('Passcode updated successfully!', 'success');
     }
 
+    function syncSelectedMonthToPayday() {
+      const startDay = Number(state.settings.paydayStart) || 1;
+      const now = new Date();
+      selectedYear = now.getFullYear();
+      selectedMonth = now.getMonth();
+      if (startDay > 1 && now.getDate() >= startDay) {
+        selectedMonth++;
+        if (selectedMonth > 11) { selectedMonth = 0; selectedYear++; }
+      }
+    }
+
+    function openPaydaySettingsModal() {
+      const curDay = Number(state.settings.paydayStart) || 1;
+      const curCarry = state.settings.carryForward !== false;
+      openModal('Payday Cycle & Carry-Forward', `
+        <form onsubmit="handleSavePaydaySettings(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold mb-1">Month Start Day (Payday)</label>
+            <p class="text-[11px] text-slate-400 mb-2">
+              If your salary arrives on the 30th or 31st, set this to <strong>30</strong> so your salary counts toward the upcoming month.
+            </p>
+            <input type="number" id="ps-day" min="1" max="31" value="${curDay}" required
+              class="w-full px-3.5 py-2 text-sm font-bold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+            <div class="flex gap-2 mt-2">
+              <button type="button" onclick="document.getElementById('ps-day').value=1" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-xs font-bold text-purple-700 dark:text-purple-200">1st</button>
+              <button type="button" onclick="document.getElementById('ps-day').value=25" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-xs font-bold text-purple-700 dark:text-purple-200">25th</button>
+              <button type="button" onclick="document.getElementById('ps-day').value=28" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-xs font-bold text-purple-700 dark:text-purple-200">28th</button>
+              <button type="button" onclick="document.getElementById('ps-day').value=30" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-xs font-bold text-purple-700 dark:text-purple-200">30th</button>
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-purple-50/60 dark:bg-[#120C24] border border-purple-100 dark:border-purple-900/40 cursor-pointer">
+            <input type="checkbox" id="ps-carry" ${curCarry ? 'checked' : ''} class="mt-0.5 accent-purple-600" />
+            <div>
+              <span class="block text-xs font-bold text-slate-800 dark:text-white">Automatic Carry-Forward Balance</span>
+              <span class="block text-[11px] text-slate-400">Carry unspent money from previous months into the current month's Total Savings instead of resetting to ₹ 0.</span>
+            </div>
+          </label>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Save Preferences</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function handleSavePaydaySettings(e) {
+      e.preventDefault();
+      const day = Math.min(31, Math.max(1, Number(document.getElementById('ps-day').value) || 1));
+      const carry = document.getElementById('ps-carry').checked;
+
+      state.settings.paydayStart = day;
+      state.settings.carryForward = carry;
+      saveState();
+
+      if (fbDb && fbUser) {
+        try {
+          await fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('preferences').set({
+            paydayStart: day,
+            carryForward: carry,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (err) {
+          showToast('Cloud save failed: ' + err.message, 'error');
+        }
+      }
+
+      syncSelectedMonthToPayday();
+      updatePeriodUI();
+      closeModal();
+      showToast(`Cycle updated (Starts on day ${day})!`, 'success');
+      renderCurrentPage();
+    }
+
     async function handleForgotPasscode() {
       if (!pendingAuthUser || !pendingAuthUser.email) return;
 
@@ -868,6 +951,7 @@
       state.settings.profileName = displayName;
       state.settings.profilePhoto = user.photoURL || '';
       saveState();
+      syncSelectedMonthToPayday();
 
       document.getElementById('auth-gate').classList.add('hidden');
       document.getElementById('passcode-gate').classList.add('hidden');
@@ -897,6 +981,19 @@
           saveState();
           if (currentPage === 'savings-goals') renderCurrentPage();
         }, err => console.warn('Goals sync error:', err));
+
+      fbDb.collection('users').doc(user.uid).collection('settings').doc('preferences').get()
+        .then(doc => {
+          if (doc.exists) {
+            const prefs = doc.data();
+            state.settings.paydayStart = Number(prefs.paydayStart) || 1;
+            state.settings.carryForward = prefs.carryForward !== false;
+            saveState();
+            syncSelectedMonthToPayday();
+            updatePeriodUI();
+            renderCurrentPage();
+          }
+        }).catch(err => console.warn('Preferences sync error:', err));
     }
 
     async function logoutFirebase() {
@@ -964,15 +1061,52 @@
     }
 
     // =========================================================================
-    // 6. FINANCIAL CALCULATIONS
+    // 6. FINANCIAL CALCULATIONS (CUSTOM PAYDAY CYCLE + CARRY-FORWARD)
     // =========================================================================
+    function getPeriodDateRange() {
+      const startDay = Number(state.settings.paydayStart) || 1;
+      if (viewMode === 'yearly') {
+        return {
+          start: new Date(selectedYear, 0, 1, 0, 0, 0, 0),
+          end: new Date(selectedYear, 11, 31, 23, 59, 59, 999)
+        };
+      }
+      if (startDay <= 1) {
+        return {
+          start: new Date(selectedYear, selectedMonth, 1, 0, 0, 0, 0),
+          end: new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59, 999)
+        };
+      }
+      const daysInPrevMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+      const clampedStart = Math.min(startDay, daysInPrevMonth);
+      const start = new Date(selectedYear, selectedMonth - 1, clampedStart, 0, 0, 0, 0);
+
+      const daysInCurrMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+      const clampedEnd = Math.min(startDay - 1, daysInCurrMonth);
+      const end = new Date(selectedYear, selectedMonth, clampedEnd, 23, 59, 59, 999);
+      return { start, end };
+    }
+
     function getPeriodTransactions() {
+      const { start, end } = getPeriodDateRange();
       return state.transactions.filter(t => {
         const d = new Date(t.date);
-        if (isNaN(d.getTime())) return false;
-        if (viewMode === 'yearly') return d.getFullYear() === selectedYear;
-        return d.getFullYear() === selectedYear && d.getMonth() === selectedMonth;
+        return !isNaN(d.getTime()) && d >= start && d <= end;
       });
+    }
+
+    function computeCarryForward() {
+      if (state.settings.carryForward === false) return 0;
+      const { start } = getPeriodDateRange();
+      let priorIncome = 0, priorExpense = 0;
+      state.transactions.forEach(t => {
+        const d = new Date(t.date);
+        if (isNaN(d.getTime()) || d >= start) return;
+        const amt = Number(t.amount) || 0;
+        if (t.type === 'income') priorIncome += amt;
+        else if (t.type === 'expense') priorExpense += amt;
+      });
+      return priorIncome - priorExpense;
     }
 
     function getYearTransactions(year = selectedYear) {
@@ -1303,7 +1437,18 @@
 
     function updatePeriodUI() {
       const lbl = document.getElementById('current-period-label');
-      lbl.textContent = viewMode === 'yearly' ? `Year ${selectedYear}` : `${MONTHS[selectedMonth]} ${selectedYear}`;
+      if (viewMode === 'yearly') {
+        lbl.textContent = `Year ${selectedYear}`;
+        return;
+      }
+      const startDay = Number(state.settings.paydayStart) || 1;
+      if (startDay > 1) {
+        const { start, end } = getPeriodDateRange();
+        const fmt = d => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+        lbl.textContent = `${MONTHS[selectedMonth]} ${selectedYear} (${fmt(start)} – ${fmt(end)})`;
+      } else {
+        lbl.textContent = `${MONTHS[selectedMonth]} ${selectedYear}`;
+      }
     }
 
     function handleGlobalSearch(val) {
@@ -1371,6 +1516,8 @@
     function renderDashboardPage(container) {
       const periodTxns = getPeriodTransactions();
       const metrics = computeMetrics(periodTxns);
+      const carryForward = computeCarryForward();
+      const availableBalance = Math.max(0, carryForward + metrics.totalIncome - metrics.totalExpense);
       const breakdown = computeCategoryBreakdown(periodTxns);
       const yearTxns = getYearTransactions(selectedYear);
       const yearMetrics = computeMetrics(yearTxns);
@@ -1381,7 +1528,7 @@
       const borrowedIncome = periodTxns.filter(t => t.type === 'income' && t.source === 'Borrowed Money').reduce((s, t) => s + Number(t.amount), 0);
       const salaryPct = metrics.totalIncome > 0 ? Math.round((salaryIncome / metrics.totalIncome) * 100) : 0;
       const borrowedPct = metrics.totalIncome > 0 ? Math.round((borrowedIncome / metrics.totalIncome) * 100) : 0;
-      const periodText = viewMode === 'yearly' ? `Year ${selectedYear}` : 'This Month';
+      const periodText = viewMode === 'yearly' ? `Year ${selectedYear}` : 'This Cycle';
 
       container.innerHTML = `
         <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5 mb-5">
@@ -1411,7 +1558,8 @@
             </div>
             <div class="min-w-0">
               <p class="text-xs font-semibold text-blue-900/70 dark:text-blue-200/80">Total Savings</p>
-              <p class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.totalSavings)}</p>
+              <p class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(availableBalance)}</p>
+              ${carryForward !== 0 ? `<p class="text-[10px] font-semibold text-blue-700/80 dark:text-blue-300/80 truncate">${carryForward > 0 ? '+' : ''}${formatMoney(carryForward)} carry-forward</p>` : ''}
             </div>
           </div>
 
@@ -1943,7 +2091,10 @@
       const now = new Date();
       if (txFilters.period === 'daily') list = list.filter(t => new Date(t.date).toDateString() === now.toDateString());
       else if (txFilters.period === 'weekly') list = list.filter(t => new Date(t.date) >= new Date(now.getTime() - 7 * 86400000));
-      else if (txFilters.period === 'monthly') list = list.filter(t => { const d = new Date(t.date); return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear; });
+      else if (txFilters.period === 'monthly') {
+        const { start, end } = getPeriodDateRange();
+        list = list.filter(t => { const d = new Date(t.date); return !isNaN(d.getTime()) && d >= start && d <= end; });
+      }
       else if (txFilters.period === 'yearly') list = list.filter(t => new Date(t.date).getFullYear() === selectedYear);
 
       if (txFilters.exactDate) list = list.filter(t => (t.date || '').startsWith(txFilters.exactDate));
@@ -2008,7 +2159,7 @@
               <option value="all" ${txFilters.period==='all'?'selected':''}>All Time</option>
               <option value="daily" ${txFilters.period==='daily'?'selected':''}>Today</option>
               <option value="weekly" ${txFilters.period==='weekly'?'selected':''}>Last 7 Days</option>
-              <option value="monthly" ${txFilters.period==='monthly'?'selected':''}>Selected Month</option>
+              <option value="monthly" ${txFilters.period==='monthly'?'selected':''}>Selected Cycle</option>
               <option value="yearly" ${txFilters.period==='yearly'?'selected':''}>Selected Year</option>
             </select>
             <select onchange="txFilters.sort=this.value; renderCurrentPage()" class="px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
