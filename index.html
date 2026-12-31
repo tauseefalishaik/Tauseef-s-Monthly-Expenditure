@@ -88,181 +88,260 @@
 </head>
 <body class="antialiased selection:bg-purple-200 selection:text-purple-900">
 
-  <!-- MOBILE SIDEBAR BACKDROP -->
-  <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
+  <!-- ===================================================================== -->
+  <!-- SIGN IN / SIGN UP GATE (SHOWN BEFORE DASHBOARD)                       -->
+  <!-- ===================================================================== -->
+  <div id="auth-gate" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-[#211344] via-[#34186B] to-[#5B16C9] relative overflow-hidden">
+    <!-- Decorative Background Glow -->
+    <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
 
-  <!-- DARK PURPLE SIDEBAR (#211344) -->
-  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-screen w-64 bg-[#211344] text-white flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 overflow-hidden select-none shadow-2xl">
-    <div class="relative z-10 flex flex-col h-full">
-      <div class="px-5 pt-6 pb-5 flex items-center justify-between">
-        <div class="flex flex-col items-center w-full text-center cursor-pointer" onclick="navigateTo('dashboard')">
-          <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-2.5 shadow-inner">
-            <i data-lucide="coins" class="w-6 h-6 text-purple-200"></i>
-          </div>
-          <h1 class="text-lg font-extrabold tracking-tight leading-tight text-white">Tauseef's</h1>
-          <p class="text-xs font-medium text-purple-200/80 tracking-wide">Monthly Expenditure</p>
+    <div class="relative z-10 w-full max-w-md bg-white dark:bg-[#1C1333] rounded-3xl p-6 sm:p-8 shadow-2xl border border-purple-200/30">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl purple-gradient text-white flex items-center justify-center shadow-lg shadow-purple-500/30 mb-3">
+          <i data-lucide="coins" class="w-7 h-7"></i>
         </div>
-        <button onclick="toggleMobileSidebar(false)" class="lg:hidden absolute top-4 right-4 p-1.5 rounded-lg text-purple-200 hover:bg-white/10">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <h1 class="text-xl font-extrabold text-[#1E1B4B] dark:text-white tracking-tight">Tauseef's Monthly Expenditure</h1>
+        <p class="text-xs text-slate-500 dark:text-purple-200/70 mt-1">Sign in to access your private, real-time financial dashboard.</p>
+      </div>
+
+      <!-- Missing Firebase Config Warning (Only visible if keys aren't pasted yet) -->
+      <div id="config-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+        <strong>Setup Required:</strong> Paste your Firebase <code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>, and <code>appId</code> into <code>FIREBASE_CONFIG</code> in <code>index.html</code> to enable login.
+      </div>
+
+      <!-- Google Sign-In Button -->
+      <button type="button" onclick="loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-[#120C24] border border-purple-200 dark:border-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/30 text-slate-800 dark:text-white text-sm font-bold flex items-center justify-center gap-2.5 shadow-sm transition mb-4">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google (Gmail)
+      </button>
+
+      <div class="flex items-center gap-2 text-[11px] text-slate-400 mb-4">
+        <div class="flex-1 h-px bg-purple-100 dark:bg-purple-900"></div>
+        <span>OR WITH EMAIL</span>
+        <div class="flex-1 h-px bg-purple-100 dark:bg-purple-900"></div>
+      </div>
+
+      <!-- Sign In / Sign Up Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-purple-50 dark:bg-[#120C24] mb-4">
+        <button type="button" id="tab-signin" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-bold transition purple-gradient text-white shadow-sm">
+          Sign In
+        </button>
+        <button type="button" id="tab-signup" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-xs font-bold transition text-slate-600 dark:text-purple-200">
+          Create Account
         </button>
       </div>
-      <nav id="sidebar-nav" class="flex-1 px-3 space-y-1.5 overflow-y-auto pb-28"></nav>
-    </div>
 
-    <div class="pointer-events-none absolute bottom-0 left-0 right-0 z-0 opacity-80">
-      <svg viewBox="0 0 260 150" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block">
-        <circle cx="130" cy="62" r="24" fill="url(#moonGrad)" fill-opacity="0.65" />
-        <path d="M0 150L0 112L38 82L74 106L122 68L168 104L214 78L260 108V150H0Z" fill="url(#mtnBack)" />
-        <path d="M0 150V126L52 96L98 124L154 90L202 122L260 102V150H0Z" fill="url(#mtnFront)" />
-        <path d="M18 150V124L12 136H24L18 124ZM34 150V116L26 132H42L34 116ZM228 150V118L220 134H236L228 118ZM246 150V126L239 138H253L246 126Z" fill="#13092B" />
-        <defs>
-          <radialGradient id="moonGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(130 62) rotate(90) scale(24)">
-            <stop stop-color="#E9D5FF" />
-            <stop offset="1" stop-color="#A855F7" stop-opacity="0.2" />
-          </radialGradient>
-          <linearGradient id="mtnBack" x1="130" y1="68" x2="130" y2="150" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#4C1D95" stop-opacity="0.6" />
-            <stop offset="1" stop-color="#1E103E" />
-          </linearGradient>
-          <linearGradient id="mtnFront" x1="130" y1="90" x2="130" y2="150" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#31156B" stop-opacity="0.85" />
-            <stop offset="1" stop-color="#140A2E" />
-          </linearGradient>
-        </defs>
-      </svg>
-    </div>
-  </aside>
-
-  <!-- MAIN CONTENT WRAPPER -->
-  <div id="main-wrapper" class="lg:ml-64 min-h-screen flex flex-col pb-20 lg:pb-8 transition-all">
-
-    <!-- TOP HEADER -->
-    <header id="top-header" class="sticky top-0 z-30 bg-[#F7F5FF]/90 dark:bg-[#120C24]/90 backdrop-blur-md border-b border-purple-100/80 dark:border-purple-900/40 px-4 sm:px-6 lg:px-8 py-3.5">
-      <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-purple-700 dark:text-purple-300 shadow-sm">
-            <i data-lucide="menu" class="w-5 h-5"></i>
-          </button>
-          <div class="hidden sm:flex w-10 h-10 rounded-xl purple-gradient items-center justify-center text-white shadow-md shrink-0">
-            <i data-lucide="trending-up" class="w-5 h-5"></i>
-          </div>
-          <div class="min-w-0">
-            <h2 class="text-lg sm:text-xl font-extrabold text-[#1E1B4B] dark:text-white tracking-tight truncate">
-              Tauseef's Monthly Expenditure
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-purple-200/70 truncate">
-              Track your income, expenses and savings — in real time.
-            </p>
-          </div>
+      <!-- Email Auth Form -->
+      <form id="auth-form" onsubmit="handleEmailAuth(event)" class="space-y-3">
+        <div id="auth-name-field" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Full Name</label>
+          <input type="text" id="auth-name" placeholder="e.g., Tauseef Ali" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24] focus:outline-none focus:ring-2 focus:ring-purple-500" />
         </div>
-
-        <div class="flex items-center gap-2.5 sm:gap-3.5 ml-auto">
-          <div class="relative hidden md:block w-56 xl:w-72">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="global-search" type="text" placeholder="Search transactions, categories..."
-              oninput="handleGlobalSearch(this.value)"
-              class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500/40 text-slate-700 dark:text-slate-100 placeholder-slate-400 shadow-sm transition" />
-          </div>
-
-          <div class="relative">
-            <button onclick="toggleNotifications()" class="relative p-2.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-slate-700 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
-              <i data-lucide="bell" class="w-5 h-5"></i>
-              <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-[#1C1333]"></span>
-            </button>
-            <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#1C1333] rounded-2xl shadow-2xl border border-purple-100 dark:border-purple-800/60 overflow-hidden z-50">
-              <div class="px-4 py-3 border-b border-purple-100 dark:border-purple-800/50 flex items-center justify-between">
-                <span class="font-bold text-sm text-slate-800 dark:text-white">Notifications</span>
-                <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline">Mark all read</button>
-              </div>
-              <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-purple-50 dark:divide-purple-900/40"></div>
-            </div>
-          </div>
-
-          <div class="relative">
-            <button onclick="toggleProfileMenu()" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
-              <div id="header-avatar" class="w-8 h-8 rounded-full purple-gradient text-white font-bold text-sm flex items-center justify-center shadow">T</div>
-              <span id="header-username" class="hidden sm:inline text-sm font-semibold text-slate-800 dark:text-white">Tauseef</span>
-              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
-            </button>
-            <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-[#1C1333] rounded-2xl shadow-2xl border border-purple-100 dark:border-purple-800/60 py-2 z-50">
-              <div class="px-4 py-2 border-b border-purple-50 dark:border-purple-900/40">
-                <p id="menu-profile-name" class="text-sm font-bold text-slate-800 dark:text-white">Tauseef</p>
-                <p id="menu-sync-status" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Local Live Mode</p>
-              </div>
-              <button onclick="toggleDarkMode(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                <i data-lucide="moon" class="w-4 h-4 text-purple-600"></i> Toggle Dark / Light
-              </button>
-              <button onclick="navigateTo('settings'); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                <i data-lucide="settings" class="w-4 h-4 text-purple-600"></i> Settings & Firebase Sync
-              </button>
-              <button onclick="exportCSV(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                <i data-lucide="download" class="w-4 h-4 text-purple-600"></i> Export CSV
-              </button>
-            </div>
-          </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Email Address</label>
+          <input type="email" id="auth-email" required placeholder="you@gmail.com" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24] focus:outline-none focus:ring-2 focus:ring-purple-500" />
         </div>
-      </div>
-    </header>
-
-    <!-- SUB-HEADER CONTROLS -->
-    <div class="px-4 sm:px-6 lg:px-8 pt-4 pb-2 no-print">
-      <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex items-center bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full p-1 shadow-sm">
-          <button onclick="shiftPeriod(-1)" class="p-1.5 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/40 text-slate-600 dark:text-purple-200 transition" title="Previous">
-            <i data-lucide="chevron-left" class="w-4 h-4"></i>
-          </button>
-          <div class="flex items-center gap-2 px-3 py-1 text-sm font-bold text-slate-800 dark:text-white min-w-[125px] justify-center">
-            <i data-lucide="calendar" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i>
-            <span id="current-period-label"></span>
-          </div>
-          <button onclick="shiftPeriod(1)" class="p-1.5 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/40 text-slate-600 dark:text-purple-200 transition" title="Next">
-            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-          </button>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Password</label>
+          <input type="password" id="auth-password" required minlength="6" placeholder="Min. 6 characters" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24] focus:outline-none focus:ring-2 focus:ring-purple-500" />
         </div>
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl purple-gradient text-white text-sm font-bold shadow-lg shadow-purple-500/25 transition active:scale-[0.99]">
+          Sign In to Dashboard
+        </button>
+      </form>
 
-        <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-          <div id="live-status-pill" onclick="navigateTo('settings')" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-emerald-200 dark:border-emerald-800/60 shadow-sm text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-            <span class="relative flex h-2.5 w-2.5">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
-            <span id="live-status-text">Live Updates</span>
-          </div>
-
-          <div class="inline-flex items-center bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full p-1 shadow-sm">
-            <button id="btn-view-monthly" onclick="setViewMode('monthly')" class="px-4 py-1.5 rounded-full text-xs font-bold transition purple-gradient text-white shadow-sm">Monthly</button>
-            <button id="btn-view-yearly" onclick="setViewMode('yearly')" class="px-4 py-1.5 rounded-full text-xs font-bold transition text-slate-600 dark:text-purple-200 hover:text-purple-700">Yearly</button>
-          </div>
-        </div>
+      <!-- Verification Notice -->
+      <div id="verify-notice" class="hidden mt-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+        <strong>Verify your email:</strong> A verification link has been sent to your inbox (check Spam too). Click the link, then sign in above.
       </div>
     </div>
-
-    <!-- DYNAMIC PAGE CONTAINER -->
-    <main id="page-container" class="flex-1 px-4 sm:px-6 lg:px-8 py-3 max-w-[1440px] w-full mx-auto"></main>
   </div>
 
-  <!-- MOBILE BOTTOM NAVIGATION BAR -->
-  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#1C1333]/95 backdrop-blur-md border-t border-purple-100 dark:border-purple-800/60 px-2 py-1.5 flex items-center justify-around shadow-lg">
-    <button onclick="navigateTo('dashboard')" data-mnav="dashboard" class="mnav-btn flex flex-col items-center p-1.5 rounded-xl text-purple-700 dark:text-purple-300">
-      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold mt-0.5">Home</span>
-    </button>
-    <button onclick="navigateTo('transactions')" data-mnav="transactions" class="mnav-btn flex flex-col items-center p-1.5 rounded-xl text-slate-500">
-      <i data-lucide="list-ordered" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold mt-0.5">History</span>
-    </button>
-    <button onclick="navigateTo('add-transaction')" class="flex items-center justify-center w-12 h-12 -mt-6 rounded-full purple-gradient text-white shadow-lg shadow-purple-500/40 border-4 border-[#F7F5FF] dark:border-[#120C24]">
-      <i data-lucide="plus" class="w-6 h-6"></i>
-    </button>
-    <button onclick="navigateTo('reports')" data-mnav="reports" class="mnav-btn flex flex-col items-center p-1.5 rounded-xl text-slate-500">
-      <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold mt-0.5">Reports</span>
-    </button>
-    <button onclick="toggleMobileSidebar(true)" class="flex flex-col items-center p-1.5 rounded-xl text-slate-500">
-      <i data-lucide="menu" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold mt-0.5">More</span>
-    </button>
-  </nav>
+  <!-- ===================================================================== -->
+  <!-- MAIN APPLICATION SHELL (HIDDEN UNTIL LOGGED IN)                       -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden">
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
+
+    <!-- DARK PURPLE SIDEBAR (#211344) -->
+    <aside id="sidebar" class="fixed top-0 left-0 z-50 h-screen w-64 bg-[#211344] text-white flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 overflow-hidden select-none shadow-2xl">
+      <div class="relative z-10 flex flex-col h-full">
+        <div class="px-5 pt-6 pb-5 flex items-center justify-between">
+          <div class="flex flex-col items-center w-full text-center cursor-pointer" onclick="navigateTo('dashboard')">
+            <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-2.5 shadow-inner">
+              <i data-lucide="coins" class="w-6 h-6 text-purple-200"></i>
+            </div>
+            <h1 class="text-lg font-extrabold tracking-tight leading-tight text-white">Tauseef's</h1>
+            <p class="text-xs font-medium text-purple-200/80 tracking-wide">Monthly Expenditure</p>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden absolute top-4 right-4 p-1.5 rounded-lg text-purple-200 hover:bg-white/10">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <nav id="sidebar-nav" class="flex-1 px-3 space-y-1.5 overflow-y-auto pb-28"></nav>
+      </div>
+
+      <div class="pointer-events-none absolute bottom-0 left-0 right-0 z-0 opacity-80">
+        <svg viewBox="0 0 260 150" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block">
+          <circle cx="130" cy="62" r="24" fill="url(#moonGrad)" fill-opacity="0.65" />
+          <path d="M0 150L0 112L38 82L74 106L122 68L168 104L214 78L260 108V150H0Z" fill="url(#mtnBack)" />
+          <path d="M0 150V126L52 96L98 124L154 90L202 122L260 102V150H0Z" fill="url(#mtnFront)" />
+          <path d="M18 150V124L12 136H24L18 124ZM34 150V116L26 132H42L34 116ZM228 150V118L220 134H236L228 118ZM246 150V126L239 138H253L246 126Z" fill="#13092B" />
+          <defs>
+            <radialGradient id="moonGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(130 62) rotate(90) scale(24)">
+              <stop stop-color="#E9D5FF" />
+              <stop offset="1" stop-color="#A855F7" stop-opacity="0.2" />
+            </radialGradient>
+            <linearGradient id="mtnBack" x1="130" y1="68" x2="130" y2="150" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#4C1D95" stop-opacity="0.6" />
+              <stop offset="1" stop-color="#1E103E" />
+            </linearGradient>
+            <linearGradient id="mtnFront" x1="130" y1="90" x2="130" y2="150" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#31156B" stop-opacity="0.85" />
+              <stop offset="1" stop-color="#140A2E" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div id="main-wrapper" class="lg:ml-64 min-h-screen flex flex-col pb-20 lg:pb-8 transition-all">
+
+      <!-- TOP HEADER -->
+      <header id="top-header" class="sticky top-0 z-30 bg-[#F7F5FF]/90 dark:bg-[#120C24]/90 backdrop-blur-md border-b border-purple-100/80 dark:border-purple-900/40 px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-purple-700 dark:text-purple-300 shadow-sm">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="hidden sm:flex w-10 h-10 rounded-xl purple-gradient items-center justify-center text-white shadow-md shrink-0">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#1E1B4B] dark:text-white tracking-tight truncate">
+                Tauseef's Monthly Expenditure
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-purple-200/70 truncate">
+                Track your income, expenses and savings — in real time.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 sm:gap-3.5 ml-auto">
+            <div class="relative hidden md:block w-56 xl:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="global-search" type="text" placeholder="Search transactions, categories..."
+                oninput="handleGlobalSearch(this.value)"
+                class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500/40 text-slate-700 dark:text-slate-100 placeholder-slate-400 shadow-sm transition" />
+            </div>
+
+            <div class="relative">
+              <button onclick="toggleNotifications()" class="relative p-2.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-slate-700 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-[#1C1333]"></span>
+              </button>
+              <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#1C1333] rounded-2xl shadow-2xl border border-purple-100 dark:border-purple-800/60 overflow-hidden z-50">
+                <div class="px-4 py-3 border-b border-purple-100 dark:border-purple-800/50 flex items-center justify-between">
+                  <span class="font-bold text-sm text-slate-800 dark:text-white">Notifications</span>
+                  <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline">Mark all read</button>
+                </div>
+                <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-purple-50 dark:divide-purple-900/40"></div>
+              </div>
+            </div>
+
+            <div class="relative">
+              <button onclick="toggleProfileMenu()" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
+                <div id="header-avatar" class="w-8 h-8 rounded-full purple-gradient text-white font-bold text-sm flex items-center justify-center shadow">U</div>
+                <span id="header-username" class="hidden sm:inline text-sm font-semibold text-slate-800 dark:text-white">User</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+              </button>
+              <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-60 bg-white dark:bg-[#1C1333] rounded-2xl shadow-2xl border border-purple-100 dark:border-purple-800/60 py-2 z-50">
+                <div class="px-4 py-2 border-b border-purple-50 dark:border-purple-900/40">
+                  <p id="menu-profile-name" class="text-sm font-bold text-slate-800 dark:text-white truncate">User</p>
+                  <p id="menu-profile-email" class="text-[11px] text-slate-400 truncate"></p>
+                  <p id="menu-sync-status" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">Firebase Cloud Synced</p>
+                </div>
+                <button onclick="toggleDarkMode(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                  <i data-lucide="moon" class="w-4 h-4 text-purple-600"></i> Toggle Dark / Light
+                </button>
+                <button onclick="exportCSV(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                  <i data-lucide="download" class="w-4 h-4 text-purple-600"></i> Export CSV
+                </button>
+                <div class="my-1 border-t border-purple-50 dark:border-purple-900/40"></div>
+                <button onclick="logoutFirebase(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 font-semibold">
+                  <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- SUB-HEADER CONTROLS -->
+      <div class="px-4 sm:px-6 lg:px-8 pt-4 pb-2 no-print">
+        <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex items-center bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full p-1 shadow-sm">
+            <button onclick="shiftPeriod(-1)" class="p-1.5 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/40 text-slate-600 dark:text-purple-200 transition" title="Previous">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <div class="flex items-center gap-2 px-3 py-1 text-sm font-bold text-slate-800 dark:text-white min-w-[125px] justify-center">
+              <i data-lucide="calendar" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i>
+              <span id="current-period-label"></span>
+            </div>
+            <button onclick="shiftPeriod(1)" class="p-1.5 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/40 text-slate-600 dark:text-purple-200 transition" title="Next">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+            <div id="live-status-pill" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-emerald-200 dark:border-emerald-800/60 shadow-sm text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <span class="relative flex h-2.5 w-2.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span id="live-status-text">Firebase Realtime</span>
+            </div>
+
+            <div class="inline-flex items-center bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full p-1 shadow-sm">
+              <button id="btn-view-monthly" onclick="setViewMode('monthly')" class="px-4 py-1.5 rounded-full text-xs font-bold transition purple-gradient text-white shadow-sm">Monthly</button>
+              <button id="btn-view-yearly" onclick="setViewMode('yearly')" class="px-4 py-1.5 rounded-full text-xs font-bold transition text-slate-600 dark:text-purple-200 hover:text-purple-700">Yearly</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DYNAMIC PAGE CONTAINER -->
+      <main id="page-container" class="flex-1 px-4 sm:px-6 lg:px-8 py-3 max-w-[1440px] w-full mx-auto"></main>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR -->
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#1C1333]/95 backdrop-blur-md border-t border-purple-100 dark:border-purple-800/60 px-2 py-1.5 flex items-center justify-around shadow-lg">
+      <button onclick="navigateTo('dashboard')" data-mnav="dashboard" class="mnav-btn flex flex-col items-center p-1.5 rounded-xl text-purple-700 dark:text-purple-300">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Home</span>
+      </button>
+      <button onclick="navigateTo('transactions')" data-mnav="transactions" class="mnav-btn flex flex-col items-center p-1.5 rounded-xl text-slate-500">
+        <i data-lucide="list-ordered" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">History</span>
+      </button>
+      <button onclick="navigateTo('add-transaction')" class="flex items-center justify-center w-12 h-12 -mt-6 rounded-full purple-gradient text-white shadow-lg shadow-purple-500/40 border-4 border-[#F7F5FF] dark:border-[#120C24]">
+        <i data-lucide="plus" class="w-6 h-6"></i>
+      </button>
+      <button onclick="navigateTo('reports')" data-mnav="reports" class="mnav-btn flex flex-col items-center p-1.5 rounded-xl text-slate-500">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Reports</span>
+      </button>
+      <button onclick="toggleMobileSidebar(true)" class="flex flex-col items-center p-1.5 rounded-xl text-slate-500">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">More</span>
+      </button>
+    </nav>
+  </div>
 
   <!-- REUSABLE MODAL CONTAINER -->
   <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -283,10 +362,9 @@
   <!-- APPLICATION JAVASCRIPT -->
   <script>
     // =========================================================================
-    // 1. FIREBASE CONFIGURATION (Real-Time Cloud Sync Across All Devices)
+    // 1. FIREBASE CONFIGURATION — PASTE YOUR PROJECT KEYS HERE
     // =========================================================================
-    // Paste your Firebase Web App config below OR enter it inside the Settings page.
-    const DEFAULT_FIREBASE_CONFIG = {
+    const FIREBASE_CONFIG = {
      apiKey: "AIzaSyCjOEsHcdSDVEX95ZXyNCeqyGekCCBjagM",
   authDomain: "montly-expendeture.firebaseapp.com",
   projectId: "montly-expendeture",
@@ -301,13 +379,12 @@
     let fbUser = null;
     let unsubTxns = null;
     let unsubGoals = null;
-    let authTab = 'login'; // 'login' | 'register'
+    let authMode = 'login'; // 'login' | 'register'
 
     // =========================================================================
-    // 2. CONSTANTS & CLEAN ZERO-START DATA
+    // 2. CONSTANTS & CLEAN ZERO-START DATA (PER USER)
     // =========================================================================
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const STORAGE_KEY = 'tauseef_finance_dashboard_firebase_v1';
 
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
@@ -316,8 +393,7 @@
       { id: 'categories', label: 'Categories', icon: 'layout-grid' },
       { id: 'income-sources', label: 'Income Sources', icon: 'wallet' },
       { id: 'savings-goals', label: 'Savings & Goals', icon: 'target' },
-      { id: 'reports', label: 'Reports', icon: 'bar-chart-3' },
-      { id: 'settings', label: 'Settings', icon: 'settings' }
+      { id: 'reports', label: 'Reports', icon: 'bar-chart-3' }
     ];
 
     const DEFAULT_CATEGORIES = [
@@ -342,7 +418,7 @@
       { id: 'src-other', name: 'Other Income', isBorrowed: false, icon: 'more-horizontal', color: '#64748B', bg: '#F1F5F9', description: 'Other funds & refunds' }
     ];
 
-    function buildEmptyData() {
+    function buildEmptyData(profileName = 'User') {
       return {
         transactions: [],
         categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
@@ -351,28 +427,27 @@
         notifications: [
           {
             id: 'n-welcome',
-            title: "Welcome to Tauseef's Monthly Expenditure",
-            message: 'Your dashboard starts at ₹ 0. Add your first income or expense to begin.',
+            title: "Welcome to Your Finance Dashboard",
+            message: 'Your private account starts at ₹ 0. Add your first income or expense to begin.',
             time: 'Just now',
             read: false,
             type: 'info'
           }
         ],
         settings: {
-          profileName: 'Tauseef',
+          profileName,
           currency: 'INR',
           darkMode: false,
-          monthlyBudget: 0,
-          firebaseConfig: { ...DEFAULT_FIREBASE_CONFIG }
+          monthlyBudget: 0
         }
       };
     }
 
     // =========================================================================
-    // 3. APPLICATION STATE (STARTS ON TODAY'S MONTH & YEAR)
+    // 3. APPLICATION STATE (STRICTLY ISOLATED PER LOGGED-IN USER)
     // =========================================================================
     const today = new Date();
-    let state = loadState();
+    let state = buildEmptyData();
     let currentPage = 'dashboard';
     let selectedMonth = today.getMonth();
     let selectedYear = today.getFullYear();
@@ -393,53 +468,178 @@
 
     const charts = {};
 
-    function loadState() {
+    function getUserStorageKey() {
+      return fbUser ? `tauseef_finance_user_${fbUser.uid}` : null;
+    }
+
+    function loadUserLocalState(uid, fallbackName) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(`tauseef_finance_user_${uid}`);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.transactions)) {
-            if (!parsed.settings.firebaseConfig) parsed.settings.firebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
-            return parsed;
-          }
+          if (parsed && Array.isArray(parsed.transactions)) return parsed;
         }
-      } catch (e) {
-        console.warn('Failed to load state:', e);
-      }
-      const empty = buildEmptyData();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(empty));
-      return empty;
+      } catch (e) { console.warn('Local cache load error:', e); }
+      return buildEmptyData(fallbackName);
     }
 
     function saveState() {
+      const key = getUserStorageKey();
+      if (!key) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.error('Failed to save state:', e);
-      }
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch (e) { console.error('Failed to save state:', e); }
     }
 
     // =========================================================================
-    // 4. FORMATTING & HELPER UTILITIES
+    // 4. AUTHENTICATION GATE LOGIC (GOOGLE + VERIFIED EMAIL)
+    // =========================================================================
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const tabIn = document.getElementById('tab-signin');
+      const tabUp = document.getElementById('tab-signup');
+      const nameField = document.getElementById('auth-name-field');
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      if (mode === 'login') {
+        tabIn.className = 'py-2 rounded-lg text-xs font-bold transition purple-gradient text-white shadow-sm';
+        tabUp.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600 dark:text-purple-200';
+        nameField.classList.add('hidden');
+        submitBtn.textContent = 'Sign In to Dashboard';
+      } else {
+        tabUp.className = 'py-2 rounded-lg text-xs font-bold transition purple-gradient text-white shadow-sm';
+        tabIn.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600 dark:text-purple-200';
+        nameField.classList.remove('hidden');
+        submitBtn.textContent = 'Register & Send Verification Email';
+      }
+    }
+
+    function initFirebase() {
+      if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
+        document.getElementById('config-warning').classList.remove('hidden');
+        return false;
+      }
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+      return true;
+    }
+
+    async function loginWithGoogle() {
+      if (!fbAuth && !initFirebase()) {
+        showToast('Firebase config is missing in index.html.', 'error');
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+      } catch (err) {
+        showToast(`Google Sign-In Error: ${err.message}`, 'error');
+      }
+    }
+
+    async function handleEmailAuth(e) {
+      e.preventDefault();
+      if (!fbAuth && !initFirebase()) {
+        showToast('Firebase config is missing in index.html.', 'error');
+        return;
+      }
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const fullName = document.getElementById('auth-name').value.trim();
+
+      try {
+        if (authMode === 'register') {
+          const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+          if (fullName) await cred.user.updateProfile({ displayName: fullName });
+          await cred.user.sendEmailVerification();
+          await fbAuth.signOut();
+          document.getElementById('verify-notice').classList.remove('hidden');
+          showToast('Account created! Click the verification link in your email, then Sign In.', 'success');
+          switchAuthMode('login');
+        } else {
+          const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+          await cred.user.reload();
+          if (!cred.user.emailVerified) {
+            await cred.user.sendEmailVerification();
+            await fbAuth.signOut();
+            document.getElementById('verify-notice').classList.remove('hidden');
+            showToast('Email not verified yet. A fresh verification link was sent to your inbox.', 'warning');
+            return;
+          }
+          // onAuthStateChanged will enter the dashboard automatically
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function enterDashboardForUser(user) {
+      fbUser = user;
+      const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'User');
+      state = loadUserLocalState(user.uid, displayName);
+      state.settings.profileName = displayName;
+      saveState();
+
+      // Switch UI from Auth Gate to Dashboard
+      document.getElementById('auth-gate').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('menu-profile-email').textContent = user.email || '';
+
+      applyThemeAndProfile();
+      updatePeriodUI();
+      renderSidebar();
+      renderNotifications();
+      renderCurrentPage();
+
+      // Detach any old listeners before attaching this user's private listeners
+      if (unsubTxns) unsubTxns();
+      if (unsubGoals) unsubGoals();
+
+      unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
+        .orderBy('date', 'desc')
+        .onSnapshot(snap => {
+          state.transactions = snap.docs.map(d => d.data());
+          saveState();
+          renderCurrentPage();
+        }, err => console.warn('Transactions sync error:', err));
+
+      unsubGoals = fbDb.collection('users').doc(user.uid).collection('goals')
+        .onSnapshot(snap => {
+          state.goals = snap.docs.map(d => d.data());
+          saveState();
+          if (currentPage === 'savings-goals') renderCurrentPage();
+        }, err => console.warn('Goals sync error:', err));
+    }
+
+    async function logoutFirebase() {
+      if (unsubTxns) { unsubTxns(); unsubTxns = null; }
+      if (unsubGoals) { unsubGoals(); unsubGoals = null; }
+      if (fbAuth) await fbAuth.signOut();
+      fbUser = null;
+      state = buildEmptyData();
+      destroyAllCharts();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
+      document.getElementById('auth-password').value = '';
+      showToast('Signed out successfully.', 'info');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. FORMATTING & HELPER UTILITIES
     // =========================================================================
     function formatMoney(amount) {
       const num = Number(amount) || 0;
-      const currency = state.settings.currency || 'INR';
-      const symbol = currency === 'INR' ? '₹' : '$';
-      const locale = currency === 'INR' ? 'en-IN' : 'en-US';
-      return `${symbol} ${Math.round(num).toLocaleString(locale)}`;
+      return `₹ ${Math.round(num).toLocaleString('en-IN')}`;
     }
 
     function formatAxis(val) {
       if (val === 0) return '0';
-      const currency = state.settings.currency || 'INR';
-      if (currency === 'INR') {
-        if (val >= 100000) return `${(val / 100000).toFixed(val % 100000 === 0 ? 0 : 1)}L`;
-        if (val >= 1000) return `${Math.round(val / 1000)}K`;
-      } else {
-        if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`;
-        if (val >= 1000) return `${Math.round(val / 1000)}K`;
-      }
+      if (val >= 100000) return `${(val / 100000).toFixed(val % 100000 === 0 ? 0 : 1)}L`;
+      if (val >= 1000) return `${Math.round(val / 1000)}K`;
       return String(val);
     }
 
@@ -474,7 +674,7 @@
     }
 
     // =========================================================================
-    // 5. FINANCIAL CALCULATIONS
+    // 6. FINANCIAL CALCULATIONS
     // =========================================================================
     function getPeriodTransactions() {
       return state.transactions.filter(t => {
@@ -545,7 +745,7 @@
     }
 
     // =========================================================================
-    // 6. TOASTS, NOTIFICATIONS & MODALS
+    // 7. TOASTS, NOTIFICATIONS & MODALS
     // =========================================================================
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
@@ -580,6 +780,7 @@
     function renderNotifications() {
       const list = document.getElementById('notif-list');
       const dot = document.getElementById('notif-dot');
+      if (!list || !dot) return;
       const unread = state.notifications.filter(n => !n.read).length;
       dot.classList.toggle('hidden', unread === 0);
 
@@ -620,9 +821,10 @@
     }
 
     // =========================================================================
-    // 7. CRUD OPERATIONS (WITH FIREBASE FIRESTORE REAL-TIME SYNC)
+    // 8. CRUD OPERATIONS (SYNCED TO CURRENT USER'S PRIVATE FIRESTORE)
     // =========================================================================
     async function addTransactionRecord(tx) {
+      if (!fbUser) return;
       const record = {
         id: uid('tx'),
         type: tx.type,
@@ -637,14 +839,6 @@
 
       state.transactions.unshift(record);
       saveState();
-
-      if (record.type === 'expense') {
-        const currentTotal = computeMetrics(getPeriodTransactions()).totalExpense;
-        if (state.settings.monthlyBudget > 0 && currentTotal > state.settings.monthlyBudget) {
-          pushNotification('Budget Alert', `Your expenditure (${formatMoney(currentTotal)}) exceeded your monthly budget of ${formatMoney(state.settings.monthlyBudget)}.`, 'warning');
-        }
-      }
-
       pushNotification(
         `${record.type.charAt(0).toUpperCase() + record.type.slice(1)} Added`,
         `${record.title} — ${formatMoney(record.amount)}`,
@@ -652,44 +846,40 @@
       );
       showToast('Transaction saved!', 'success');
 
-      if (fbDb && fbUser) {
-        try {
-          await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(record.id).set(record);
-        } catch (err) {
-          showToast('Cloud sync failed: ' + err.message, 'error');
-        }
+      try {
+        await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(record.id).set(record);
+      } catch (err) {
+        showToast('Cloud sync failed: ' + err.message, 'error');
       }
       renderCurrentPage();
     }
 
     async function updateTransactionRecord(id, updates) {
+      if (!fbUser) return;
       const idx = state.transactions.findIndex(t => t.id === id);
       if (idx === -1) return;
       state.transactions[idx] = { ...state.transactions[idx], ...updates, amount: Number(updates.amount) };
       saveState();
       showToast('Transaction updated!', 'success');
 
-      if (fbDb && fbUser) {
-        try {
-          await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).set(state.transactions[idx]);
-        } catch (err) {
-          showToast('Cloud update failed: ' + err.message, 'error');
-        }
+      try {
+        await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).set(state.transactions[idx]);
+      } catch (err) {
+        showToast('Cloud update failed: ' + err.message, 'error');
       }
       renderCurrentPage();
     }
 
     async function deleteTransactionRecord(id) {
+      if (!fbUser) return;
       state.transactions = state.transactions.filter(t => t.id !== id);
       saveState();
       showToast('Transaction deleted.', 'info');
 
-      if (fbDb && fbUser) {
-        try {
-          await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).delete();
-        } catch (err) {
-          showToast('Cloud delete failed: ' + err.message, 'error');
-        }
+      try {
+        await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).delete();
+      } catch (err) {
+        showToast('Cloud delete failed: ' + err.message, 'error');
       }
       closeModal();
       renderCurrentPage();
@@ -711,22 +901,20 @@
 
     async function syncGoalToFirestore(goal) {
       if (fbDb && fbUser) {
-        try {
-          await fbDb.collection('users').doc(fbUser.uid).collection('goals').doc(goal.id).set(goal);
-        } catch (err) { console.warn('Goal sync error:', err); }
+        try { await fbDb.collection('users').doc(fbUser.uid).collection('goals').doc(goal.id).set(goal); }
+        catch (err) { console.warn('Goal sync error:', err); }
       }
     }
 
     async function deleteGoalFromFirestore(id) {
       if (fbDb && fbUser) {
-        try {
-          await fbDb.collection('users').doc(fbUser.uid).collection('goals').doc(id).delete();
-        } catch (err) { console.warn('Goal delete error:', err); }
+        try { await fbDb.collection('users').doc(fbUser.uid).collection('goals').doc(id).delete(); }
+        catch (err) { console.warn('Goal delete error:', err); }
       }
     }
 
     // =========================================================================
-    // 8. NAVIGATION & HEADER INTERACTIONS
+    // 9. NAVIGATION & HEADER INTERACTIONS
     // =========================================================================
     function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
@@ -822,7 +1010,7 @@
 
     function applyThemeAndProfile() {
       document.documentElement.classList.toggle('dark', !!state.settings.darkMode);
-      const name = state.settings.profileName || 'Tauseef';
+      const name = state.settings.profileName || 'User';
       document.getElementById('header-username').textContent = name;
       document.getElementById('menu-profile-name').textContent = name;
       document.getElementById('header-avatar').textContent = name.charAt(0).toUpperCase();
@@ -842,7 +1030,7 @@
     }
 
     // =========================================================================
-    // 9. PAGE ROUTER
+    // 10. PAGE ROUTER
     // =========================================================================
     function renderCurrentPage() {
       destroyAllCharts();
@@ -855,7 +1043,6 @@
         case 'income-sources': renderIncomeSourcesPage(container); break;
         case 'savings-goals': renderSavingsGoalsPage(container); break;
         case 'reports': renderReportsPage(container); break;
-        case 'settings': renderSettingsPage(container); break;
         default: renderDashboardPage(container);
       }
       lucide.createIcons();
@@ -1123,7 +1310,7 @@
 
               <form id="quick-tx-form" onsubmit="handleQuickTransactionSubmit(event)" class="space-y-3.5">
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Amount (${state.settings.currency === 'INR' ? '₹' : '$'}) <span class="text-rose-500">*</span></label>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Amount (₹) <span class="text-rose-500">*</span></label>
                   <input type="number" step="0.01" min="1" required id="q-amount" placeholder="Enter amount"
                     class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/30 dark:bg-[#120C24] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
                 </div>
@@ -1343,7 +1530,7 @@
           <form onsubmit="handleQuickTransactionSubmit(event)" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1.5">Amount (${state.settings.currency === 'INR' ? '₹' : '$'}) *</label>
+                <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1.5">Amount (₹) *</label>
                 <input type="number" step="0.01" min="1" required id="q-amount" placeholder="0.00"
                   class="w-full px-4 py-2.5 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/30 dark:bg-[#120C24] text-slate-900 dark:text-white font-bold text-base focus:outline-none focus:ring-2 focus:ring-purple-500" />
               </div>
@@ -1988,7 +2175,7 @@
         t.id, t.type, `"${(t.title || '').replace(/"/g, '""')}"`, t.category, t.source, t.amount, t.date, `"${(t.notes || '').replace(/"/g, '""')}"`
       ]);
       const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      downloadFile(csv, `Tauseef_Finance_${selectedYear}.csv`, 'text/csv;charset=utf-8;');
+      downloadFile(csv, `Finance_Report_${selectedYear}.csv`, 'text/csv;charset=utf-8;');
       showToast('CSV exported successfully!', 'success');
     }
 
@@ -1996,7 +2183,7 @@
       const table = `<table><tr><th>Type</th><th>Title</th><th>Category</th><th>Source</th><th>Amount</th><th>Date</th><th>Notes</th></tr>` +
         state.transactions.map(t => `<tr><td>${t.type}</td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.category)}</td><td>${escapeHtml(t.source)}</td><td>${t.amount}</td><td>${t.date}</td><td>${escapeHtml(t.notes)}</td></tr>`).join('') +
         `</table>`;
-      downloadFile(table, `Tauseef_Finance_${selectedYear}.xls`, 'application/vnd.ms-excel');
+      downloadFile(table, `Finance_Report_${selectedYear}.xls`, 'application/vnd.ms-excel');
       showToast('Excel file exported!', 'success');
     }
 
@@ -2010,306 +2197,27 @@
     }
 
     // =========================================================================
-    // PAGE 8: SETTINGS & FIREBASE CLOUD SYNC (GMAIL + EMAIL VERIFICATION)
-    // =========================================================================
-    function setAuthTab(tab) {
-      authTab = tab;
-      renderCurrentPage();
-    }
-
-    function renderSettingsPage(container) {
-      const s = state.settings;
-      const fc = s.firebaseConfig || {};
-      const linkedEmail = fbUser && fbUser.email ? fbUser.email : null;
-
-      container.innerHTML = `
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <!-- General Preferences -->
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-6 card-shadow border border-purple-100/70 dark:border-purple-900/40 space-y-4">
-            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Profile & Preferences</h3>
-            <form onsubmit="saveGeneralSettings(event)" class="space-y-3.5">
-              <div>
-                <label class="block text-xs font-bold mb-1">Display Name</label>
-                <input type="text" id="set-name" value="${escapeHtml(s.profileName)}" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-              </div>
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold mb-1">Currency</label>
-                  <select id="set-currency" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]">
-                    <option value="INR" ${s.currency==='INR'?'selected':''}>INR (₹)</option>
-                    <option value="USD" ${s.currency==='USD'?'selected':''}>USD ($)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold mb-1">Monthly Budget Alert</label>
-                  <input type="number" id="set-budget" value="${s.monthlyBudget || 0}" placeholder="0 = disabled" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-                </div>
-              </div>
-              <div class="flex items-center justify-between pt-2">
-                <button type="button" onclick="toggleDarkMode()" class="px-4 py-2 rounded-xl bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold">
-                  Switch to ${s.darkMode ? 'Light' : 'Dark'} Mode
-                </button>
-                <button type="submit" class="px-5 py-2 rounded-xl purple-gradient text-white text-xs font-bold shadow">Save Preferences</button>
-              </div>
-            </form>
-
-            <div class="pt-4 border-t border-purple-100 dark:border-purple-900/40 space-y-2.5">
-              <h4 class="text-xs font-bold text-slate-500 uppercase">Data Management</h4>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="exportJSONBackup()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-purple-900/40 text-xs font-bold">Export JSON Backup</button>
-                <button onclick="clearAllDataConfirm()" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 text-xs font-bold">Reset All Data to ₹0</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Firebase Cloud Sync (Google + Verified Email Registration/Login) -->
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-6 card-shadow border border-purple-100/70 dark:border-purple-900/40 space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Firebase Real-Time Cloud Sync</h3>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${fbUser ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}">
-                ${fbUser ? 'Verified & Connected' : 'Local Mode'}
-              </span>
-            </div>
-
-            <!-- Firebase Config Inputs -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-bold mb-1">API Key</label>
-                <input type="text" id="fb-apikey" value="${escapeHtml(fc.apiKey || '')}" placeholder="AIzaSy..." class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold mb-1">Project ID</label>
-                <input type="text" id="fb-projectid" value="${escapeHtml(fc.projectId || '')}" placeholder="my-finance-app" class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold mb-1">Auth Domain</label>
-                <input type="text" id="fb-authdomain" value="${escapeHtml(fc.authDomain || '')}" placeholder="my-finance-app.firebaseapp.com" class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold mb-1">App ID</label>
-                <input type="text" id="fb-appid" value="${escapeHtml(fc.appId || '')}" placeholder="1:123456:web:abc" class="w-full px-3 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-              </div>
-            </div>
-
-            ${fbUser ? `
-              <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-1 text-xs">
-                <p class="font-bold text-emerald-800 dark:text-emerald-200">Account Verified & Syncing Live</p>
-                <p class="text-slate-600 dark:text-purple-200">Signed in as: <strong>${escapeHtml(linkedEmail)}</strong></p>
-              </div>
-              <button type="button" onclick="logoutFirebase()" class="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 text-xs font-bold">
-                Sign Out / Disconnect
-              </button>
-            ` : `
-              <div class="space-y-3 pt-1">
-                <button type="button" onclick="loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-[#120C24] border border-purple-200 dark:border-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/30 text-slate-800 dark:text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-                  Continue with Google (Gmail)
-                </button>
-
-                <div class="flex items-center gap-2 text-[11px] text-slate-400">
-                  <div class="flex-1 h-px bg-purple-100 dark:bg-purple-900"></div>
-                  <span>OR USE EMAIL & VERIFICATION</span>
-                  <div class="flex-1 h-px bg-purple-100 dark:bg-purple-900"></div>
-                </div>
-
-                <!-- Login / Register Switcher -->
-                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-purple-50 dark:bg-[#120C24]">
-                  <button type="button" onclick="setAuthTab('login')" class="py-1.5 rounded-lg text-xs font-bold transition ${authTab === 'login' ? 'purple-gradient text-white shadow-sm' : 'text-slate-600 dark:text-purple-200'}">
-                    Existing User Login
-                  </button>
-                  <button type="button" onclick="setAuthTab('register')" class="py-1.5 rounded-lg text-xs font-bold transition ${authTab === 'register' ? 'purple-gradient text-white shadow-sm' : 'text-slate-600 dark:text-purple-200'}">
-                    New User Register
-                  </button>
-                </div>
-
-                <form onsubmit="${authTab === 'register' ? 'registerWithEmail(event)' : 'loginWithEmail(event)'}" class="space-y-2.5">
-                  <input type="email" id="fb-email" required placeholder="Enter your Gmail / Email" class="w-full px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-                  <input type="password" id="fb-pass" required minlength="6" placeholder="Password (min. 6 characters)" class="w-full px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
-                  <button type="submit" class="w-full py-2.5 rounded-xl purple-gradient text-white text-xs font-bold shadow">
-                    ${authTab === 'register' ? 'Register & Send Verification Email' : 'Verify & Log In'}
-                  </button>
-                </form>
-
-                <div id="verify-notice" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
-                  Verification email sent! Please check your inbox (and Spam folder), click the verification link, and then log in.
-                </div>
-              </div>
-            `}
-          </div>
-        </div>
-      `;
-    }
-
-    function saveGeneralSettings(e) {
-      e.preventDefault();
-      state.settings.profileName = document.getElementById('set-name').value.trim() || 'Tauseef';
-      state.settings.currency = document.getElementById('set-currency').value;
-      state.settings.monthlyBudget = Number(document.getElementById('set-budget').value) || 0;
-      saveState();
-      applyThemeAndProfile();
-      showToast('Preferences saved!', 'success');
-      renderCurrentPage();
-    }
-
-    function exportJSONBackup() {
-      downloadFile(JSON.stringify(state, null, 2), `Tauseef_Finance_Backup.json`, 'application/json');
-      showToast('JSON backup downloaded!', 'success');
-    }
-
-    function clearAllDataConfirm() {
-      openModal('Reset All Data to ₹0', `
-        <p class="text-sm text-slate-600 dark:text-purple-200 mb-4">This will permanently remove all local transactions and goals and reset everything to ₹0. Continue?</p>
-        <div class="flex justify-end gap-2">
-          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
-          <button onclick="state = buildEmptyData(); saveState(); closeModal(); applyThemeAndProfile(); renderCurrentPage(); showToast('All data reset to ₹0.','info');" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">Reset to ₹0</button>
-        </div>
-      `);
-    }
-
-    function startFirebaseListeners(user) {
-      fbUser = user;
-      document.getElementById('live-status-text').textContent = 'Firebase Realtime';
-      document.getElementById('menu-sync-status').textContent = 'Firebase Cloud Synced';
-
-      if (unsubTxns) unsubTxns();
-      if (unsubGoals) unsubGoals();
-
-      unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
-        .orderBy('date', 'desc')
-        .onSnapshot(snap => {
-          state.transactions = snap.docs.map(d => d.data());
-          saveState();
-          renderCurrentPage();
-        }, err => console.warn('Transactions snapshot error:', err));
-
-      unsubGoals = fbDb.collection('users').doc(user.uid).collection('goals')
-        .onSnapshot(snap => {
-          state.goals = snap.docs.map(d => d.data());
-          saveState();
-          if (currentPage === 'savings-goals') renderCurrentPage();
-        }, err => console.warn('Goals snapshot error:', err));
-    }
-
-    function initFirebaseApp(config) {
-      if (!config || !config.apiKey || !config.projectId) return false;
-      if (!firebase.apps.length) {
-        firebase.initializeApp(config);
-      }
-      fbAuth = firebase.auth();
-      fbDb = firebase.firestore();
-      return true;
-    }
-
-    function getAndInitConfigFromUI() {
-      const config = {
-        apiKey: document.getElementById('fb-apikey').value.trim(),
-        projectId: document.getElementById('fb-projectid').value.trim(),
-        authDomain: document.getElementById('fb-authdomain').value.trim(),
-        appId: document.getElementById('fb-appid').value.trim()
-      };
-      if (!config.apiKey || !config.projectId || !config.authDomain) {
-        showToast('Please enter API Key, Project ID, and Auth Domain first.', 'warning');
-        return false;
-      }
-      state.settings.firebaseConfig = config;
-      saveState();
-      return initFirebaseApp(config);
-    }
-
-    // 1. Google (Gmail) Sign-In
-    async function loginWithGoogle() {
-      if (!getAndInitConfigFromUI()) return;
-      try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        const result = await fbAuth.signInWithPopup(provider);
-        startFirebaseListeners(result.user);
-        showToast('Signed in with Google!', 'success');
-        renderCurrentPage();
-      } catch (err) {
-        showToast(`Google Sign-In Error: ${err.message}`, 'error');
-      }
-    }
-
-    // 2. New User Registration + Send Verification Email
-    async function registerWithEmail(e) {
-      e.preventDefault();
-      if (!getAndInitConfigFromUI()) return;
-      const email = document.getElementById('fb-email').value.trim();
-      const password = document.getElementById('fb-pass').value;
-
-      try {
-        const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
-        await cred.user.sendEmailVerification();
-        await fbAuth.signOut();
-        document.getElementById('verify-notice').classList.remove('hidden');
-        showToast('Registered! Check your email for the verification link.', 'success');
-      } catch (err) {
-        showToast(`Registration Error: ${err.message}`, 'error');
-      }
-    }
-
-    // 3. Existing User Login (Requires Verified Email)
-    async function loginWithEmail(e) {
-      e.preventDefault();
-      if (!getAndInitConfigFromUI()) return;
-      const email = document.getElementById('fb-email').value.trim();
-      const password = document.getElementById('fb-pass').value;
-
-      try {
-        const cred = await fbAuth.signInWithEmailAndPassword(email, password);
-        await cred.user.reload();
-
-        if (!cred.user.emailVerified) {
-          await cred.user.sendEmailVerification();
-          await fbAuth.signOut();
-          document.getElementById('verify-notice').classList.remove('hidden');
-          showToast('Email not verified yet. A fresh verification link was sent to your inbox.', 'warning');
-          return;
-        }
-
-        startFirebaseListeners(cred.user);
-        showToast('Verified & Logged In!', 'success');
-        renderCurrentPage();
-      } catch (err) {
-        showToast(`Login Error: ${err.message}`, 'error');
-      }
-    }
-
-    async function logoutFirebase() {
-      if (unsubTxns) unsubTxns();
-      if (unsubGoals) unsubGoals();
-      if (fbAuth) await fbAuth.signOut();
-      fbUser = null;
-      document.getElementById('live-status-text').textContent = 'Live Updates';
-      document.getElementById('menu-sync-status').textContent = 'Local Live Mode';
-      showToast('Disconnected from Firebase.', 'info');
-      renderCurrentPage();
-    }
-
-    // =========================================================================
-    // 10. BOOTSTRAP APPLICATION
+    // 11. BOOTSTRAP APPLICATION
     // =========================================================================
     document.addEventListener('click', e => {
       if (!e.target.closest('#notif-dropdown') && !e.target.closest('[onclick="toggleNotifications()"]')) {
-        document.getElementById('notif-dropdown').classList.add('hidden');
+        document.getElementById('notif-dropdown')?.classList.add('hidden');
       }
       if (!e.target.closest('#profile-dropdown') && !e.target.closest('[onclick="toggleProfileMenu()"]')) {
-        document.getElementById('profile-dropdown').classList.add('hidden');
+        document.getElementById('profile-dropdown')?.classList.add('hidden');
       }
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      applyThemeAndProfile();
-      updatePeriodUI();
-      renderSidebar();
-      renderNotifications();
-      renderCurrentPage();
-
-      // Auto-reconnect Firebase only if config is saved and email is verified
-      const savedCfg = state.settings.firebaseConfig;
-      if (initFirebaseApp(savedCfg)) {
+      lucide.createIcons();
+      if (initFirebase()) {
         fbAuth.onAuthStateChanged(user => {
-          if (user && user.emailVerified) startFirebaseListeners(user);
+          if (user && user.emailVerified) {
+            enterDashboardForUser(user);
+          } else {
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('auth-gate').classList.remove('hidden');
+          }
         });
       }
     });
