@@ -221,7 +221,7 @@
             <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-2.5 shadow-inner">
               <i data-lucide="coins" class="w-6 h-6 text-purple-200"></i>
             </div>
-            <h1 class="text-lg font-extrabold tracking-tight leading-tight text-white">Tauseef's</h1>
+            <h1 id="sidebar-username" class="text-lg font-extrabold tracking-tight leading-tight text-white truncate max-w-full">My</h1>
             <p class="text-xs font-medium text-purple-200/80 tracking-wide">Monthly Expenditure</p>
           </div>
           <button onclick="toggleMobileSidebar(false)" class="lg:hidden absolute top-4 right-4 p-1.5 rounded-lg text-purple-200 hover:bg-white/10">
@@ -265,12 +265,12 @@
             <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-purple-700 dark:text-purple-300 shadow-sm">
               <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
-            <div class="hidden sm:flex w-10 h-10 rounded-xl purple-gradient items-center justify-center text-white shadow-md shrink-0">
-              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            <div id="greeting-avatar" class="hidden sm:flex w-10 h-10 rounded-full purple-gradient items-center justify-center text-white font-bold text-sm shadow-md shrink-0 overflow-hidden">
+              U
             </div>
             <div class="min-w-0">
-              <h2 class="text-lg sm:text-xl font-extrabold text-[#1E1B4B] dark:text-white tracking-tight truncate">
-                Tauseef's Monthly Expenditure
+              <h2 id="header-greeting" class="text-lg sm:text-xl font-extrabold text-[#1E1B4B] dark:text-white tracking-tight truncate">
+                Welcome!
               </h2>
               <p class="text-xs text-slate-500 dark:text-purple-200/70 truncate">
                 Track your income, expenses and savings — in real time.
@@ -305,7 +305,7 @@
 
             <div class="relative">
               <button onclick="toggleProfileMenu()" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
-                <div id="header-avatar" class="w-8 h-8 rounded-full purple-gradient text-white font-bold text-sm flex items-center justify-center shadow">U</div>
+                <div id="header-avatar" class="w-8 h-8 rounded-full purple-gradient text-white font-bold text-sm flex items-center justify-center shadow overflow-hidden">U</div>
                 <span id="header-username" class="hidden sm:inline text-sm font-semibold text-slate-800 dark:text-white">User</span>
                 <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
               </button>
@@ -1463,6 +1463,13 @@
       }
     }
 
+    function getTimeGreeting() {
+      const hour = new Date().getHours();
+      if (hour < 12) return 'Good Morning!';
+      if (hour < 17) return 'Good Afternoon!';
+      return 'Good Evening!';
+    }
+
     function applyThemeAndProfile() {
       document.documentElement.classList.toggle('dark', !!state.settings.darkMode);
       const name = state.settings.profileName || 'User';
@@ -1470,12 +1477,31 @@
       document.getElementById('header-username').textContent = name;
       document.getElementById('menu-profile-name').textContent = name;
 
-      const avatarEl = document.getElementById('header-avatar');
-      if (photo) {
-        avatarEl.innerHTML = `<img src="${escapeHtml(photo)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" class="w-full h-full object-cover rounded-full" />`;
-      } else {
-        avatarEl.textContent = name.charAt(0).toUpperCase();
+      // Dynamic time-based greeting
+      const greetingEl = document.getElementById('header-greeting');
+      if (greetingEl) {
+        greetingEl.textContent = `${getTimeGreeting()} ${name}`;
       }
+
+      // Personalized sidebar title with first name
+      const sidebarNameEl = document.getElementById('sidebar-username');
+      if (sidebarNameEl) {
+        const firstName = name.trim().split(' ')[0] || 'My';
+        sidebarNameEl.textContent = firstName === 'My'
+          ? 'My'
+          : (firstName.toLowerCase().endsWith('s') ? `${firstName}'` : `${firstName}'s`);
+      }
+
+      // Update both top-right avatar and left greeting avatar
+      const avatarHtml = photo
+        ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" class="w-full h-full object-cover rounded-full" />`
+        : escapeHtml(name.charAt(0).toUpperCase());
+
+      const avatarEl = document.getElementById('header-avatar');
+      if (avatarEl) avatarEl.innerHTML = avatarHtml;
+
+      const greetAvatarEl = document.getElementById('greeting-avatar');
+      if (greetAvatarEl) greetAvatarEl.innerHTML = avatarHtml;
     }
 
     function toggleDarkMode() {
