@@ -463,6 +463,10 @@
       category: 'all',
       source: 'all',
       period: 'all',
+      exactDate: '',   // YYYY-MM-DD
+      exactMonth: '',  // YYYY-MM
+      exactYear: 'all',// YYYY
+      exactTime: '',   // HH:MM
       sort: 'newest',
       page: 1,
       perPage: 10
@@ -1629,6 +1633,16 @@ function renderNotifications() {
     // =========================================================================
     // PAGE 3: TRANSACTION HISTORY
     // =========================================================================
+    function resetDateTimeFilters() {
+      txFilters.exactDate = '';
+      txFilters.exactMonth = '';
+      txFilters.exactYear = 'all';
+      txFilters.exactTime = '';
+      txFilters.period = 'all';
+      txFilters.page = 1;
+      renderCurrentPage();
+    }
+
     function renderTransactionsPage(container) {
       let list = [...state.transactions];
       if (txFilters.search) {
@@ -1648,10 +1662,34 @@ function renderNotifications() {
       else if (txFilters.period === 'monthly') list = list.filter(t => { const d = new Date(t.date); return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear; });
       else if (txFilters.period === 'yearly') list = list.filter(t => new Date(t.date).getFullYear() === selectedYear);
 
+      // Exact Date, Month, Year & Time Filters
+      if (txFilters.exactDate) {
+        list = list.filter(t => (t.date || '').startsWith(txFilters.exactDate));
+      }
+      if (txFilters.exactMonth) {
+        list = list.filter(t => (t.date || '').startsWith(txFilters.exactMonth));
+      }
+      if (txFilters.exactYear && txFilters.exactYear !== 'all') {
+        list = list.filter(t => (t.date || '').startsWith(txFilters.exactYear));
+      }
+      if (txFilters.exactTime) {
+        list = list.filter(t => {
+          const txTime = (t.date || '').slice(11, 16); // HH:MM
+          return txFilters.exactTime.endsWith(':00')
+            ? txTime.startsWith(txFilters.exactTime.slice(0, 2))
+            : txTime === txFilters.exactTime;
+        });
+      }
+
       if (txFilters.sort === 'newest') list.sort((a, b) => new Date(b.date) - new Date(a.date));
       if (txFilters.sort === 'oldest') list.sort((a, b) => new Date(a.date) - new Date(b.date));
       if (txFilters.sort === 'amount-desc') list.sort((a, b) => Number(b.amount) - Number(a.amount));
       if (txFilters.sort === 'amount-asc') list.sort((a, b) => Number(a.amount) - Number(b.amount));
+
+      // Build available years list dynamically
+      const yearsSet = new Set([String(today.getFullYear())]);
+      state.transactions.forEach(t => { if (t.date && t.date.length >= 4) yearsSet.add(t.date.slice(0, 4)); });
+      const availableYears = [...yearsSet].sort((a, b) => b.localeCompare(a));
 
       const totalPages = Math.max(1, Math.ceil(list.length / txFilters.perPage));
       if (txFilters.page > totalPages) txFilters.page = totalPages;
@@ -1670,7 +1708,7 @@ function renderNotifications() {
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 mb-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 mb-3">
             <input type="text" placeholder="Search..." value="${escapeHtml(txFilters.search)}"
               oninput="txFilters.search=this.value; txFilters.page=1; renderCurrentPage()"
               class="px-3.5 py-2 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/30 dark:bg-[#120C24]" />
@@ -1703,6 +1741,41 @@ function renderNotifications() {
               <option value="amount-desc" ${txFilters.sort==='amount-desc'?'selected':''}>Highest Amount</option>
               <option value="amount-asc" ${txFilters.sort==='amount-asc'?'selected':''}>Lowest Amount</option>
             </select>
+          </div>
+
+          <!-- Specific Date, Month, Year & Time Pickers -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-5 p-3 rounded-2xl bg-purple-50/60 dark:bg-[#120C24] border border-purple-100 dark:border-purple-900/40">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Specific Date</label>
+              <input type="date" value="${txFilters.exactDate || ''}"
+                onchange="txFilters.exactDate=this.value; txFilters.exactMonth=''; txFilters.page=1; renderCurrentPage()"
+                class="w-full px-3 py-1.5 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333]" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Specific Month</label>
+              <input type="month" value="${txFilters.exactMonth || ''}"
+                onchange="txFilters.exactMonth=this.value; txFilters.exactDate=''; txFilters.page=1; renderCurrentPage()"
+                class="w-full px-3 py-1.5 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333]" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Specific Year</label>
+              <select onchange="txFilters.exactYear=this.value; txFilters.page=1; renderCurrentPage()"
+                class="w-full px-3 py-1.5 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333]">
+                <option value="all" ${(!txFilters.exactYear || txFilters.exactYear==='all')?'selected':''}>All Years</option>
+                ${availableYears.map(y => `<option value="${y}" ${txFilters.exactYear===y?'selected':''}>${y}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Specific Time</label>
+              <input type="time" value="${txFilters.exactTime || ''}"
+                onchange="txFilters.exactTime=this.value; txFilters.page=1; renderCurrentPage()"
+                class="w-full px-3 py-1.5 text-xs rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333]" />
+            </div>
+            <div class="flex items-end">
+              <button onclick="resetDateTimeFilters()" class="w-full py-1.5 px-3 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-200 dark:border-purple-800 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold text-slate-600 dark:text-purple-200 transition">
+                Clear Date/Time
+              </button>
+            </div>
           </div>
 
           <div class="hidden md:block overflow-x-auto">
