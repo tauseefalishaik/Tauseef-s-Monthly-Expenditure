@@ -234,7 +234,7 @@
           </button>
           <div class="flex items-center gap-2 px-3 py-1 text-sm font-bold text-slate-800 dark:text-white min-w-[125px] justify-center">
             <i data-lucide="calendar" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i>
-            <span id="current-period-label">Dec 2026</span>
+            <span id="current-period-label"></span>
           </div>
           <button onclick="shiftPeriod(1)" class="p-1.5 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/40 text-slate-600 dark:text-purple-200 transition" title="Next">
             <i data-lucide="chevron-right" class="w-4 h-4"></i>
@@ -317,7 +317,7 @@
     // =========================================================================
     // 1. SUPABASE CONFIGURATION (Optional Cloud Realtime Sync)
     // =========================================================================
-    // You can paste your Supabase Project URL and Anon Key below OR configure them
+    // Paste your Supabase Project URL and Anon Key below OR configure them
     // directly inside the Settings page at runtime.
     const DEFAULT_SUPABASE_URL = '';
     const DEFAULT_SUPABASE_ANON_KEY = '';
@@ -327,10 +327,10 @@
     let realtimeChannel = null;
 
     // =========================================================================
-    // 2. CONSTANTS & INITIAL SEED DATA
+    // 2. CONSTANTS & CLEAN ZERO-START DATA
     // =========================================================================
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const STORAGE_KEY = 'tauseef_finance_dashboard_v2';
+    const STORAGE_KEY = 'tauseef_finance_dashboard_v3';
 
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
@@ -344,16 +344,16 @@
     ];
 
     const DEFAULT_CATEGORIES = [
-      { id: 'cat-food', name: 'Food', icon: 'utensils', color: '#7C3AED', bg: '#EFEAFF', budget: 18000 },
-      { id: 'cat-fuel', name: 'Fuel', icon: 'fuel', color: '#F59E0B', bg: '#FEF3C7', budget: 8000 },
-      { id: 'cat-smoke', name: 'Smoke', icon: 'flame', color: '#EF4444', bg: '#FEE2E2', budget: 4000 },
-      { id: 'cat-friends', name: 'Friends', icon: 'users', color: '#2563EB', bg: '#DBEAFE', budget: 7000 },
-      { id: 'cat-shopping', name: 'Shopping', icon: 'shopping-bag', color: '#EC4899', bg: '#FCE7F3', budget: 15000 },
-      { id: 'cat-entertainment', name: 'Entertainment', icon: 'film', color: '#8B5CF6', bg: '#EDE9FE', budget: 6000 },
-      { id: 'cat-travel', name: 'Travel', icon: 'plane', color: '#06B6D4', bg: '#CFFAFE', budget: 10000 },
-      { id: 'cat-bills', name: 'Bills & Utilities', icon: 'zap', color: '#10B981', bg: '#D1FAE5', budget: 12000 },
-      { id: 'cat-health', name: 'Health', icon: 'heart-pulse', color: '#F43F5E', bg: '#FFE4E6', budget: 5000 },
-      { id: 'cat-others', name: 'Others', icon: 'more-horizontal', color: '#A855F7', bg: '#F3E8FF', budget: 35000 }
+      { id: 'cat-food', name: 'Food', icon: 'utensils', color: '#7C3AED', bg: '#EFEAFF', budget: 0 },
+      { id: 'cat-fuel', name: 'Fuel', icon: 'fuel', color: '#F59E0B', bg: '#FEF3C7', budget: 0 },
+      { id: 'cat-smoke', name: 'Smoke', icon: 'flame', color: '#EF4444', bg: '#FEE2E2', budget: 0 },
+      { id: 'cat-friends', name: 'Friends', icon: 'users', color: '#2563EB', bg: '#DBEAFE', budget: 0 },
+      { id: 'cat-shopping', name: 'Shopping', icon: 'shopping-bag', color: '#EC4899', bg: '#FCE7F3', budget: 0 },
+      { id: 'cat-entertainment', name: 'Entertainment', icon: 'film', color: '#8B5CF6', bg: '#EDE9FE', budget: 0 },
+      { id: 'cat-travel', name: 'Travel', icon: 'plane', color: '#06B6D4', bg: '#CFFAFE', budget: 0 },
+      { id: 'cat-bills', name: 'Bills & Utilities', icon: 'zap', color: '#10B981', bg: '#D1FAE5', budget: 0 },
+      { id: 'cat-health', name: 'Health', icon: 'heart-pulse', color: '#F43F5E', bg: '#FFE4E6', budget: 0 },
+      { id: 'cat-others', name: 'Others', icon: 'more-horizontal', color: '#A855F7', bg: '#F3E8FF', budget: 0 }
     ];
 
     const DEFAULT_INCOME_SOURCES = [
@@ -365,71 +365,27 @@
       { id: 'src-other', name: 'Other Income', isBorrowed: false, icon: 'more-horizontal', color: '#64748B', bg: '#F1F5F9', description: 'Other funds & refunds' }
     ];
 
-    function buildSampleData() {
-      const txns = [
-        // Dec 2026 transactions matching the reference visual
-        { id: 'tx-dec-1', type: 'income', title: 'Salary Credited', amount: 80000, category: 'Salary', source: 'Salary', date: '2026-12-01T09:00', notes: 'Monthly salary credit' },
-        { id: 'tx-dec-2', type: 'income', title: 'Borrowed from Friend', amount: 20000, category: 'Borrowed Money', source: 'Borrowed Money', date: '2026-12-03T11:30', notes: 'Short-term loan' },
-        { id: 'tx-dec-3', type: 'expense', title: 'Monthly Rent & Groceries', amount: 33480, category: 'Others', source: 'Salary', date: '2026-12-05T10:15', notes: 'House rent, bills & miscellaneous' },
-        { id: 'tx-dec-4', type: 'expense', title: 'Dining & Groceries', amount: 13900, category: 'Food', source: 'Borrowed Money', date: '2026-12-14T19:45', notes: 'Monthly food & dining' },
-        { id: 'tx-dec-5', type: 'expense', title: 'Petrol Refill', amount: 5300, category: 'Fuel', source: 'Salary', date: '2026-12-18T08:30', notes: 'Bike & car fuel' },
-        { id: 'tx-dec-6', type: 'expense', title: 'Weekend Outing', amount: 3700, category: 'Friends', source: 'Salary', date: '2026-12-22T20:15', notes: 'Dinner with college friends' },
-        { id: 'tx-dec-7', type: 'expense', title: 'Monthly Smokes', amount: 2700, category: 'Smoke', source: 'Salary', date: '2026-12-24T17:00', notes: 'Miscellaneous' },
-        { id: 'tx-dec-8', type: 'expense', title: 'Friends Hangout', amount: 1500, category: 'Friends', source: 'Salary', date: '2026-12-28T21:45', notes: 'Cafe & snacks' },
-        { id: 'tx-dec-9', type: 'expense', title: 'Cigarettes', amount: 300, category: 'Smoke', source: 'Salary', date: '2026-12-29T20:30', notes: 'Evening' },
-        { id: 'tx-dec-10', type: 'expense', title: 'Fuel', amount: 1200, category: 'Fuel', source: 'Salary', date: '2026-12-30T10:02', notes: 'Full tank' },
-        { id: 'tx-dec-11', type: 'expense', title: 'Lunch', amount: 350, category: 'Food', source: 'Borrowed Money', date: '2026-12-30T13:15', notes: 'Lunch with colleagues' }
-      ];
-
-      // Add Jan–Nov 2026 summary transactions so Yearly Summary & 12-Month Trend look rich
-      const monthlySpends = [32000, 28500, 39200, 35400, 46800, 41200, 56500, 47200, 46500, 57800, 53400];
-      monthlySpends.forEach((spend, idx) => {
-        const m = String(idx + 1).padStart(2, '0');
-        txns.push({
-          id: `tx-inc-2026-${m}`,
-          type: 'income',
-          title: `Salary — ${MONTHS[idx]} 2026`,
-          amount: 100000,
-          category: 'Salary',
-          source: 'Salary',
-          date: `2026-${m}-01T09:00`,
-          notes: 'Monthly salary & freelance'
-        });
-        txns.push({
-          id: `tx-exp-2026-${m}`,
-          type: 'expense',
-          title: `Monthly Living Expenses (${MONTHS[idx]})`,
-          amount: spend,
-          category: idx % 2 === 0 ? 'Food' : 'Bills & Utilities',
-          source: 'Salary',
-          date: `2026-${m}-15T14:00`,
-          notes: `Consolidated ${MONTHS[idx]} expenses`
-        });
-      });
-
-      const goals = [
-        { id: 'goal-1', name: 'Emergency Fund', target: 300000, saved: 165000, targetDate: '2027-06-30', icon: 'shield-check', color: '#10B981' },
-        { id: 'goal-2', name: 'New Smartphone', target: 85000, saved: 52000, targetDate: '2027-03-15', icon: 'smartphone', color: '#7C3AED' },
-        { id: 'goal-3', name: 'MacBook Pro / Laptop', target: 150000, saved: 78000, targetDate: '2027-08-01', icon: 'laptop', color: '#2563EB' },
-        { id: 'goal-4', name: 'Goa & Manali Trip', target: 60000, saved: 42000, targetDate: '2027-02-20', icon: 'plane', color: '#F59E0B' }
-      ];
-
-      const notifications = [
-        { id: 'n-1', title: 'Welcome to Tauseef\'s Finance Dashboard', message: 'All financial metrics update live as you add or edit records.', time: 'Just now', read: false, type: 'info' },
-        { id: 'n-2', title: 'Salary Credited', message: '₹ 80,000 credited to Salary source for Dec 2026.', time: 'Dec 1', read: false, type: 'success' }
-      ];
-
+    function buildEmptyData() {
       return {
-        transactions: txns,
+        transactions: [],
         categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
         incomeSources: JSON.parse(JSON.stringify(DEFAULT_INCOME_SOURCES)),
-        goals,
-        notifications,
+        goals: [],
+        notifications: [
+          {
+            id: 'n-welcome',
+            title: "Welcome to Tauseef's Monthly Expenditure",
+            message: 'Your dashboard starts at ₹ 0. Add your first income or expense to begin.',
+            time: 'Just now',
+            read: false,
+            type: 'info'
+          }
+        ],
         settings: {
           profileName: 'Tauseef',
           currency: 'INR',
           darkMode: false,
-          monthlyBudget: 75000,
+          monthlyBudget: 0,
           supabaseUrl: DEFAULT_SUPABASE_URL,
           supabaseKey: DEFAULT_SUPABASE_ANON_KEY
         }
@@ -437,12 +393,13 @@
     }
 
     // =========================================================================
-    // 3. APPLICATION STATE
+    // 3. APPLICATION STATE (STARTS ON TODAY'S MONTH & YEAR)
     // =========================================================================
+    const today = new Date();
     let state = loadState();
     let currentPage = 'dashboard';
-    let selectedMonth = 11; // 0-indexed (11 = Dec)
-    let selectedYear = 2026;
+    let selectedMonth = today.getMonth();
+    let selectedYear = today.getFullYear();
     let viewMode = 'monthly'; // 'monthly' | 'yearly'
     let quickTxnType = 'expense'; // 'expense' | 'income' | 'transfer'
     let globalSearchQuery = '';
@@ -472,9 +429,9 @@
       } catch (e) {
         console.warn('Failed to load state from localStorage:', e);
       }
-      const sample = buildSampleData();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
-      return sample;
+      const empty = buildEmptyData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(empty));
+      return empty;
     }
 
     function saveState() {
@@ -698,7 +655,7 @@
     }
 
     // =========================================================================
-    // 7. CRUD OPERATIONS (WITH OPTIONAL SUPABASE REALTIME SYNC)
+    // 7. CRUD OPERATIONS (WITH SUPABASE REALTIME SYNC)
     // =========================================================================
     async function addTransactionRecord(tx) {
       const record = {
@@ -719,7 +676,7 @@
       // Check monthly budget alert
       if (record.type === 'expense') {
         const currentTotal = computeMetrics(getPeriodTransactions()).totalExpense;
-        if (state.settings.monthlyBudget && currentTotal > state.settings.monthlyBudget) {
+        if (state.settings.monthlyBudget > 0 && currentTotal > state.settings.monthlyBudget) {
           pushNotification('Budget Alert', `Your expenditure (${formatMoney(currentTotal)}) exceeded your monthly budget of ${formatMoney(state.settings.monthlyBudget)}.`, 'warning');
         }
       }
@@ -2069,46 +2026,53 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          ${state.goals.map(g => {
-            const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
-            const rem = Math.max(0, g.target - g.saved);
-            return `
-              <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40">
-                <div class="flex items-start justify-between mb-3">
-                  <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm" style="background:${g.color}">
-                      <i data-lucide="${g.icon || 'target'}" class="w-5 h-5"></i>
+        ${state.goals.length ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.goals.map(g => {
+              const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+              const rem = Math.max(0, g.target - g.saved);
+              return `
+                <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40">
+                  <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                      <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm" style="background:${g.color}">
+                        <i data-lucide="${g.icon || 'target'}" class="w-5 h-5"></i>
+                      </div>
+                      <div>
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white">${escapeHtml(g.name)}</h3>
+                        <p class="text-xs text-slate-400">Target Date: ${escapeHtml(g.targetDate || 'Flexible')}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 class="font-bold text-base text-slate-900 dark:text-white">${escapeHtml(g.name)}</h3>
-                      <p class="text-xs text-slate-400">Target Date: ${escapeHtml(g.targetDate || 'Flexible')}</p>
+                    <button onclick="deleteGoal('${g.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+
+                  <div class="flex items-baseline justify-between text-xs mb-2">
+                    <span class="font-extrabold text-slate-900 dark:text-white">${formatMoney(g.saved)} <span class="font-normal text-slate-400">/ ${formatMoney(g.target)}</span></span>
+                    <span class="font-extrabold text-purple-600">${pct}%</span>
+                  </div>
+                  <div class="h-2.5 bg-purple-100 dark:bg-purple-900/40 rounded-full overflow-hidden mb-3">
+                    <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${g.color}"></div>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-2 border-t border-purple-50 dark:border-purple-900/40">
+                    <span class="text-xs text-slate-500">Remaining: <strong>${formatMoney(rem)}</strong></span>
+                    <div class="flex gap-2">
+                      <button onclick="adjustGoalFunds('${g.id}', 1)" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold">+ Add</button>
+                      <button onclick="adjustGoalFunds('${g.id}', -1)" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 text-xs font-bold">- Withdraw</button>
                     </div>
                   </div>
-                  <button onclick="deleteGoal('${g.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
                 </div>
-
-                <div class="flex items-baseline justify-between text-xs mb-2">
-                  <span class="font-extrabold text-slate-900 dark:text-white">${formatMoney(g.saved)} <span class="font-normal text-slate-400">/ ${formatMoney(g.target)}</span></span>
-                  <span class="font-extrabold text-purple-600">${pct}%</span>
-                </div>
-                <div class="h-2.5 bg-purple-100 dark:bg-purple-900/40 rounded-full overflow-hidden mb-3">
-                  <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${g.color}"></div>
-                </div>
-
-                <div class="flex items-center justify-between pt-2 border-t border-purple-50 dark:border-purple-900/40">
-                  <span class="text-xs text-slate-500">Remaining: <strong>${formatMoney(rem)}</strong></span>
-                  <div class="flex gap-2">
-                    <button onclick="adjustGoalFunds('${g.id}', 1)" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold">+ Add</button>
-                    <button onclick="adjustGoalFunds('${g.id}', -1)" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 text-xs font-bold">- Withdraw</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-10 text-center card-shadow border border-purple-100/70 dark:border-purple-900/40">
+            <p class="text-sm font-semibold text-slate-600 dark:text-purple-200 mb-3">No savings goals created yet.</p>
+            <button onclick="openAddGoalModal()" class="px-4 py-2 rounded-xl purple-gradient text-white text-xs font-bold shadow">Create Your First Goal</button>
+          </div>
+        `}
       `;
     }
 
@@ -2117,7 +2081,7 @@
         <form onsubmit="handleAddGoal(event)" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold mb-1">Goal Name *</label>
-            <input type="text" id="ng-name" required placeholder="e.g., New Bike" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+            <input type="text" id="ng-name" required placeholder="e.g., Emergency Fund" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -2346,7 +2310,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold mb-1">Monthly Budget Alert</label>
-                  <input type="number" id="set-budget" value="${s.monthlyBudget || 75000}" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+                  <input type="number" id="set-budget" value="${s.monthlyBudget || 0}" placeholder="0 = disabled" class="w-full px-3.5 py-2 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
                 </div>
               </div>
               <div class="flex items-center justify-between pt-2">
@@ -2361,8 +2325,7 @@
               <h4 class="text-xs font-bold text-slate-500 uppercase">Data Management</h4>
               <div class="flex flex-wrap gap-2">
                 <button onclick="exportJSONBackup()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-purple-900/40 text-xs font-bold">Export JSON Backup</button>
-                <button onclick="resetSampleData()" class="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-bold">Reset Sample Data</button>
-                <button onclick="clearAllDataConfirm()" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 text-xs font-bold">Clear All Data</button>
+                <button onclick="clearAllDataConfirm()" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 text-xs font-bold">Reset All Data to ₹0</button>
               </div>
             </div>
           </div>
@@ -2376,7 +2339,7 @@
               </span>
             </div>
             <p class="text-xs text-slate-500 dark:text-purple-200/70">
-              Connect your Supabase project to sync transactions in real time across your desktop, laptop, and mobile devices.
+              Connect your free Supabase project to sync transactions in real time across your desktop, laptop, and mobile devices.
             </p>
             <form onsubmit="connectSupabase(event)" class="space-y-3">
               <div>
@@ -2405,7 +2368,7 @@
       e.preventDefault();
       state.settings.profileName = document.getElementById('set-name').value.trim() || 'Tauseef';
       state.settings.currency = document.getElementById('set-currency').value;
-      state.settings.monthlyBudget = Number(document.getElementById('set-budget').value) || 75000;
+      state.settings.monthlyBudget = Number(document.getElementById('set-budget').value) || 0;
       saveState();
       applyThemeAndProfile();
       showToast('Preferences saved!', 'success');
@@ -2417,20 +2380,12 @@
       showToast('JSON backup downloaded!', 'success');
     }
 
-    function resetSampleData() {
-      state = buildSampleData();
-      saveState();
-      applyThemeAndProfile();
-      showToast('Sample data restored!', 'info');
-      renderCurrentPage();
-    }
-
     function clearAllDataConfirm() {
-      openModal('Clear All Financial Data', `
-        <p class="text-sm text-slate-600 dark:text-purple-200 mb-4">This will permanently remove all transactions and goals from this browser. Continue?</p>
+      openModal('Reset All Data to ₹0', `
+        <p class="text-sm text-slate-600 dark:text-purple-200 mb-4">This will permanently remove all transactions and goals from this browser and reset everything to ₹0. Continue?</p>
         <div class="flex justify-end gap-2">
           <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
-          <button onclick="state.transactions=[]; state.goals=[]; saveState(); closeModal(); renderCurrentPage(); showToast('All data cleared.','info');" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">Clear All</button>
+          <button onclick="state = buildEmptyData(); saveState(); closeModal(); applyThemeAndProfile(); renderCurrentPage(); showToast('All data reset to ₹0.','info');" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">Reset to ₹0</button>
         </div>
       `);
     }
@@ -2460,10 +2415,22 @@
           data = signUpRes.data;
         }
         supabaseUser = data.user;
+
+        // Fetch existing cloud transactions for this account
+        const { data: cloudTxns, error: fetchErr } = await supabaseClient
+          .from('transactions')
+          .select('*')
+          .order('date', { ascending: false });
+
+        if (!fetchErr && cloudTxns) {
+          state.transactions = cloudTxns;
+          saveState();
+        }
+
         document.getElementById('live-status-text').textContent = 'Supabase Realtime';
         document.getElementById('menu-sync-status').textContent = 'Supabase Cloud Synced';
 
-        // Subscribe to real-time transaction changes
+        // Subscribe to real-time transaction changes across all devices
         if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
         realtimeChannel = supabaseClient
           .channel('public:transactions')
