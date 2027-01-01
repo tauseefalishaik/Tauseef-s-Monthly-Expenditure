@@ -450,6 +450,7 @@
     let unsubGoals = null;
     let unsubPrefs = null;
     let unsubCatalog = null;
+    let unsubNotifs = null;
     let authMode = 'login';
 
     // =========================================================================
@@ -990,6 +991,7 @@
       if (unsubGoals) unsubGoals();
       if (unsubPrefs) unsubPrefs();
       if (unsubCatalog) unsubCatalog();
+      if (unsubNotifs) unsubNotifs();
 
     unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
         .orderBy('date', 'desc')
@@ -1042,6 +1044,15 @@
             if (currentPage !== 'settings') renderCurrentPage();
           }
         }, err => console.warn('Preferences sync error:', err));
+      // Live realtime sync for Notifications across all devices
+      unsubNotifs = fbDb.collection('users').doc(user.uid).collection('settings').doc('notifications')
+        .onSnapshot(doc => {
+          if (doc.exists && Array.isArray(doc.data().items)) {
+            state.notifications = doc.data().items;
+            saveState();
+            renderNotifications();
+          }
+        }, err => console.warn('Notifications sync error:', err));
     }
       
     async function logoutFirebase() {
@@ -1051,6 +1062,7 @@
       if (unsubGoals) { unsubGoals(); unsubGoals = null; }
       if (unsubPrefs) { unsubPrefs(); unsubPrefs = null; }
       if (unsubCatalog) { unsubCatalog(); unsubCatalog = null; }
+      if (unsubNotifs) { unsubNotifs(); unsubNotifs = null; }
       if (fbAuth) await fbAuth.signOut();
       fbUser = null;
       pendingAuthUser = null;
@@ -1239,6 +1251,16 @@
         setTimeout(() => el.remove(), 300);
       }, 3200);
     }
+    
+
+   function syncNotificationsToFirestore() {
+      if (fbDb && fbUser) {
+        fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('notifications').set({
+          items: state.notifications,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(err => console.warn('Notifications save error:', err));
+      }
+    }
 
     function pushNotification(title, message, type = 'info') {
       state.notifications.unshift({
@@ -1249,6 +1271,7 @@
       if (state.notifications.length > 25) state.notifications.pop();
       saveState();
       renderNotifications();
+      syncNotificationsToFirestore();
     }
     function notifyUpdateStatus(action, details, isSuccess = true, errorMsg = '') {
       if (isSuccess) {
@@ -1297,18 +1320,21 @@
       state.notifications.forEach(n => n.read = true);
       saveState();
       renderNotifications();
+      syncNotificationsToFirestore();
     }
 
     function deleteNotification(id) {
       state.notifications = state.notifications.filter(n => n.id !== id);
       saveState();
       renderNotifications();
+      syncNotificationsToFirestore();
     }
 
     function clearReadNotifications() {
       state.notifications = state.notifications.filter(n => !n.read);
       saveState();
       renderNotifications();
+      syncNotificationsToFirestore();
       showToast('Read notifications cleared.', 'info');
     }
 
