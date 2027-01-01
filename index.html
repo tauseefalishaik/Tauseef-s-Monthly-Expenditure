@@ -786,20 +786,30 @@
       const next = document.getElementById('cp-new').value.trim();
       const conf = document.getElementById('cp-confirm').value.trim();
 
-      if (next !== conf) { showToast('New passcodes do not match.', 'error'); return; }
+      if (next !== conf) {
+        notifyUpdateStatus('Passcode', 'New passcodes did not match', false);
+        return;
+      }
 
       const curHash = await hashPasscode(fbUser.uid, cur);
-      if (curHash !== currentStoredPasscodeHash) { showToast('Current passcode is incorrect.', 'error'); return; }
+      if (curHash !== currentStoredPasscodeHash) {
+        notifyUpdateStatus('Passcode', 'Current passcode was incorrect', false);
+        return;
+      }
 
-      const newHash = await hashPasscode(fbUser.uid, next);
-      await fbDb.collection('users').doc(fbUser.uid).collection('security').doc('passcode').set({
-        hash: newHash,
-        updatedAt: new Date().toISOString()
-      });
-      currentStoredPasscodeHash = newHash;
-      localStorage.setItem(`passcode_unlocked_${fbUser.uid}`, newHash);
-      closeModal();
-      showToast('Passcode updated successfully!', 'success');
+      try {
+        const newHash = await hashPasscode(fbUser.uid, next);
+        await fbDb.collection('users').doc(fbUser.uid).collection('security').doc('passcode').set({
+          hash: newHash,
+          updatedAt: new Date().toISOString()
+        });
+        currentStoredPasscodeHash = newHash;
+        localStorage.setItem(`passcode_unlocked_${fbUser.uid}`, newHash);
+        closeModal();
+        notifyUpdateStatus('Passcode', 'Your dashboard passcode', true);
+      } catch (err) {
+        notifyUpdateStatus('Passcode', 'Your dashboard passcode', false, err.message);
+      }
     }
 
     function syncSelectedMonthToPayday() {
@@ -849,7 +859,7 @@
       `);
     }
 
-    async function handleSavePaydaySettings(e) {
+   async function handleSavePaydaySettings(e) {
       e.preventDefault();
       const day = Math.min(31, Math.max(1, Number(document.getElementById('ps-day').value) || 1));
       const carry = document.getElementById('ps-carry').checked;
@@ -865,18 +875,17 @@
             carryForward: carry,
             updatedAt: new Date().toISOString()
           }, { merge: true });
+          notifyUpdateStatus('Payday Cycle', `Start day set to ${day}`, true);
         } catch (err) {
-          showToast('Cloud save failed: ' + err.message, 'error');
+          notifyUpdateStatus('Payday Cycle', `Start day ${day}`, false, err.message);
         }
       }
 
       syncSelectedMonthToPayday();
       updatePeriodUI();
       closeModal();
-      showToast(`Cycle updated (Starts on day ${day})!`, 'success');
       renderCurrentPage();
     }
-
     async function handleForgotPasscode() {
       if (!pendingAuthUser || !pendingAuthUser.email) return;
 
@@ -1217,6 +1226,19 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       saveState();
       renderNotifications();
     }
+    function notifyUpdateStatus(action, details, isSuccess = true, errorMsg = '') {
+      if (isSuccess) {
+        pushNotification(`${action} Updated`, `${details} has been updated.`, 'success');
+        showToast(`${action} updated successfully!`, 'success');
+      } else {
+        pushNotification(
+          `${action} Not Updated`,
+          `${details} could not be updated.${errorMsg ? ' (' + errorMsg + ')' : ''}`,
+          'error'
+        );
+        showToast(`${action} not updated. Please try again.`, 'error');
+      }
+    }
 
     function renderNotifications() {
       const list = document.getElementById('notif-list');
@@ -1284,7 +1306,7 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
     // =========================================================================
     // 8. CRUD OPERATIONS (SYNCED TO CURRENT USER'S PRIVATE FIRESTORE)
     // =========================================================================
-    async function addTransactionRecord(tx) {
+ async function addTransactionRecord(tx) {
       if (!fbUser) return;
       const record = {
         id: uid('tx'),
@@ -1300,17 +1322,12 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
 
       state.transactions.unshift(record);
       saveState();
-      pushNotification(
-        `${record.type.charAt(0).toUpperCase() + record.type.slice(1)} Added`,
-        `${record.title} — ${formatMoney(record.amount)}`,
-        'success'
-      );
-      showToast('Transaction saved!', 'success');
 
       try {
         await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(record.id).set(record);
+        notifyUpdateStatus('Transaction', `${record.title} (${formatMoney(record.amount)})`, true);
       } catch (err) {
-        showToast('Cloud sync failed: ' + err.message, 'error');
+        notifyUpdateStatus('Transaction', `${record.title}`, false, err.message);
       }
       renderCurrentPage();
     }
@@ -1319,28 +1336,34 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       if (!fbUser) return;
       const idx = state.transactions.findIndex(t => t.id === id);
       if (idx === -1) return;
+      const prev = { ...state.transactions[idx] };
       state.transactions[idx] = { ...state.transactions[idx], ...updates, amount: Number(updates.amount) };
       saveState();
-      showToast('Transaction updated!', 'success');
 
       try {
         await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).set(state.transactions[idx]);
+        notifyUpdateStatus('Transaction', `${state.transactions[idx].title} (${formatMoney(state.transactions[idx].amount)})`, true);
       } catch (err) {
-        showToast('Cloud update failed: ' + err.message, 'error');
+        state.transactions[idx] = prev;
+        saveState();
+        notifyUpdateStatus('Transaction', `${prev.title}`, false, err.message);
       }
       renderCurrentPage();
     }
 
     async function deleteTransactionRecord(id) {
       if (!fbUser) return;
+      const target = state.transactions.find(t => t.id === id);
       state.transactions = state.transactions.filter(t => t.id !== id);
       saveState();
-      showToast('Transaction deleted.', 'info');
 
       try {
         await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(id).delete();
+        notifyUpdateStatus('Transaction Deleted', `${target ? target.title : 'Record'} removed`, true);
       } catch (err) {
-        showToast('Cloud delete failed: ' + err.message, 'error');
+        if (target) state.transactions.unshift(target);
+        saveState();
+        notifyUpdateStatus('Transaction Delete', `${target ? target.title : 'Record'}`, false, err.message);
       }
       closeModal();
       renderCurrentPage();
@@ -3023,7 +3046,7 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       }
     }
 
-   async function handleSaveProfileSettings(e) {
+  async function handleSaveProfileSettings(e) {
       e.preventDefault();
       const profileName = document.getElementById('set-name').value.trim();
       const mobile = document.getElementById('set-mobile').value.trim();
@@ -3049,12 +3072,10 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
             dob,
             updatedAt: new Date().toISOString()
           }, { merge: true });
-          showToast('Personal information saved!', 'success');
+          notifyUpdateStatus('Personal Info', 'Your profile details', true);
         } catch (err) {
-          showToast('Saved locally, but cloud sync failed: ' + err.message, 'warning');
+          notifyUpdateStatus('Personal Info', 'Your profile details', false, err.message);
         }
-      } else {
-        showToast('Personal information saved!', 'success');
       }
     }
 
