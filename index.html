@@ -285,6 +285,11 @@
                 oninput="handleGlobalSearch(this.value)"
                 class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500/40 text-slate-700 dark:text-slate-100 placeholder-slate-400 shadow-sm transition" />
             </div>
+            
+            <button id="privacy-toggle-btn" onclick="togglePrivacyMode()" title="Hide Amounts"
+              class="p-2.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-slate-700 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </button>
 
             <div class="relative">
               <button onclick="toggleNotifications()" class="relative p-2.5 rounded-full bg-white dark:bg-[#1C1333] border border-purple-100 dark:border-purple-800/50 text-slate-700 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 shadow-sm transition">
@@ -516,7 +521,9 @@
           currency: 'INR',
           darkMode: false,
           monthlyBudget: 0,
-          paydayStart: 1,
+          paydayStart: 1,paydayStart: 1,
+          carryForward: true,
+          privacyMode: false,
           carryForward: true
         }
       };
@@ -566,6 +573,7 @@
             if (typeof parsed.settings.mobile === 'undefined') parsed.settings.mobile = '';
             if (typeof parsed.settings.gender === 'undefined') parsed.settings.gender = '';
             if (typeof parsed.settings.dob === 'undefined') parsed.settings.dob = '';
+            if (typeof parsed.settings.privacyMode === 'undefined') parsed.settings.privacyMode = false;
             return parsed;
           }
         }
@@ -1037,6 +1045,7 @@
             if (prefs.paydayStart) state.settings.paydayStart = Number(prefs.paydayStart);
             if (typeof prefs.carryForward === 'boolean') state.settings.carryForward = prefs.carryForward;
             if (typeof prefs.darkMode === 'boolean') state.settings.darkMode = prefs.darkMode;
+            if (typeof prefs.privacyMode === 'boolean') state.settings.privacyMode = prefs.privacyMode;
             saveState();
             applyThemeAndProfile();
             syncSelectedMonthToPayday();
@@ -1081,11 +1090,13 @@
     // 5. FORMATTING & HELPER UTILITIES
     // =========================================================================
     function formatMoney(amount) {
+      if (state.settings.privacyMode) return '₹ •••••';
       const num = Number(amount) || 0;
       return `₹ ${Math.round(num).toLocaleString('en-IN')}`;
     }
 
     function formatAxis(val) {
+      if (state.settings.privacyMode) return '•••';
       if (val === 0) return '0';
       if (val >= 100000) return `${(val / 100000).toFixed(val % 100000 === 0 ? 0 : 1)}L`;
       if (val >= 1000) return `${Math.round(val / 1000)}K`;
@@ -1632,10 +1643,36 @@
 
       const greetAvatarEl = document.getElementById('greeting-avatar');
       if (greetAvatarEl) greetAvatarEl.innerHTML = avatarHtml;
+      
+      const privBtn = document.getElementById('privacy-toggle-btn');
+      if (privBtn) {
+        const hidden = !!state.settings.privacyMode;
+        privBtn.innerHTML = `<i data-lucide="${hidden ? 'eye-off' : 'eye'}" class="w-5 h-5"></i>`;
+        privBtn.title = hidden ? 'Show Amounts' : 'Hide Amounts';
+        privBtn.classList.toggle('text-purple-600', hidden);
+        privBtn.classList.toggle('dark:text-purple-400', hidden);
+        privBtn.classList.toggle('border-purple-400', hidden);
+        lucide.createIcons();
+      }
     }
 
     function toggleDarkMode() {
       setDarkMode(!state.settings.darkMode);
+    }
+
+    function togglePrivacyMode() {
+      state.settings.privacyMode = !state.settings.privacyMode;
+      saveState();
+      applyThemeAndProfile();
+      renderCurrentPage();
+      if (fbDb && fbUser) {
+        fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('preferences')
+          .set({ privacyMode: state.settings.privacyMode }, { merge: true }).catch(() => {});
+      }
+      showToast(
+        state.settings.privacyMode ? 'Privacy mode ON — Amounts hidden' : 'Privacy mode OFF — Amounts visible',
+        'info'
+      );
     }
 
     function destroyAllCharts() {
