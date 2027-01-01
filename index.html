@@ -448,6 +448,8 @@
     let resetOtpExpiresAt = 0;
     let unsubTxns = null;
     let unsubGoals = null;
+    let unsubPrefs = null;
+    let unsubCatalog = null;
     let authMode = 'login';
 
     // =========================================================================
@@ -984,14 +986,17 @@
       renderNotifications();
       renderCurrentPage();
 
-      if (unsubTxns) unsubTxns();
+  if (unsubTxns) unsubTxns();
       if (unsubGoals) unsubGoals();
-unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
+      if (unsubPrefs) unsubPrefs();
+      if (unsubCatalog) unsubCatalog();
+
+    unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
         .orderBy('date', 'desc')
         .onSnapshot(snap => {
           state.transactions = snap.docs.map(d => d.data());
+          ensureTransactionCategoriesExist();
           saveState();
-          // Do not re-render while the user is editing Settings
           if (currentPage !== 'settings') renderCurrentPage();
         }, err => console.warn('Transactions sync error:', err));
 
@@ -1002,8 +1007,25 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
           if (currentPage === 'savings-goals') renderCurrentPage();
         }, err => console.warn('Goals sync error:', err));
 
-      fbDb.collection('users').doc(user.uid).collection('settings').doc('preferences').get()
-        .then(doc => {
+      // Live realtime sync for Categories, Budgets & Income Sources
+    unsubCatalog = fbDb.collection('users').doc(user.uid).collection('settings').doc('catalog')
+        .onSnapshot(doc => {
+          if (doc.exists) {
+            const data = doc.data();
+            if (Array.isArray(data.categories) && data.categories.length) {
+              state.categories = data.categories;
+            }
+            if (Array.isArray(data.incomeSources) && data.incomeSources.length) {
+              state.incomeSources = data.incomeSources;
+            }
+            ensureTransactionCategoriesExist();
+            saveState();
+            if (currentPage !== 'settings') renderCurrentPage();
+          }
+        }, err => console.warn('Catalog sync error:', err));
+      // Live realtime sync for Profile, Theme, Payday & Carry-Forward
+      unsubPrefs = fbDb.collection('users').doc(user.uid).collection('settings').doc('preferences')
+        .onSnapshot(doc => {
           if (doc.exists) {
             const prefs = doc.data();
             if (prefs.profileName) state.settings.profileName = prefs.profileName;
@@ -1017,16 +1039,18 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
             applyThemeAndProfile();
             syncSelectedMonthToPayday();
             updatePeriodUI();
-            renderCurrentPage();
+            if (currentPage !== 'settings') renderCurrentPage();
           }
-        }).catch(err => console.warn('Preferences sync error:', err));
-      }
+        }, err => console.warn('Preferences sync error:', err));
+    }
       
     async function logoutFirebase() {
       const uidToClear = fbUser?.uid || pendingAuthUser?.uid;
       if (uidToClear) localStorage.removeItem(`passcode_unlocked_${uidToClear}`);
       if (unsubTxns) { unsubTxns(); unsubTxns = null; }
       if (unsubGoals) { unsubGoals(); unsubGoals = null; }
+      if (unsubPrefs) { unsubPrefs(); unsubPrefs = null; }
+      if (unsubCatalog) { unsubCatalog(); unsubCatalog = null; }
       if (fbAuth) await fbAuth.signOut();
       fbUser = null;
       pendingAuthUser = null;
@@ -1394,6 +1418,49 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       if (fbDb && fbUser) {
         try { await fbDb.collection('users').doc(fbUser.uid).collection('goals').doc(id).delete(); }
         catch (err) { console.warn('Goal delete error:', err); }
+      }
+    }
+    async function syncCategoriesToFirestore() {
+      if (fbDb && fbUser) {
+        await fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('catalog').set({
+          categories: state.categories,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
+    }
+
+    async function syncIncomeSourcesToFirestore() {
+      if (fbDb && fbUser) {
+        await fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('catalog').set({
+          incomeSources: state.incomeSources,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
+    }
+
+    function ensureTransactionCategoriesExist() {
+      let added = false;
+      state.transactions
+        .filter(t => t.type === 'expense' && t.category && t.category !== 'Transfer')
+        .forEach(t => {
+          const exists = state.categories.some(
+            c => c.name.toLowerCase() === String(t.category).toLowerCase()
+          );
+          if (!exists) {
+            state.categories.push({
+              id: uid('cat'),
+              name: t.category,
+              icon: 'tag',
+              color: '#7C3AED',
+              bg: '#EFEAFF',
+              budget: 0
+            });
+            added = true;
+          }
+        });
+      if (added) {
+        saveState();
+        syncCategoriesToFirestore().catch(() => {});
       }
     }
 
@@ -2573,7 +2640,7 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       `);
     }
 
-    function handleAddCategory(e) {
+  async function handleAddCategory(e) {
       e.preventDefault();
       const name = document.getElementById('nc-name').value.trim();
       const budget = Number(document.getElementById('nc-budget').value) || 0;
@@ -2582,14 +2649,25 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       state.categories.push({ id: uid('cat'), name, icon: 'tag', color, bg: color + '20', budget });
       saveState();
       closeModal();
-      showToast(`Category "${name}" added!`, 'success');
+      try {
+        await syncCategoriesToFirestore();
+        notifyUpdateStatus('Category', `${name} added`, true);
+      } catch (err) {
+        notifyUpdateStatus('Category', name, false, err.message);
+      }
       renderCurrentPage();
     }
 
-    function deleteCategory(id) {
+   async function deleteCategory(id) {
+      const target = state.categories.find(c => c.id === id);
       state.categories = state.categories.filter(c => c.id !== id);
       saveState();
-      showToast('Category removed.', 'info');
+      try {
+        await syncCategoriesToFirestore();
+        notifyUpdateStatus('Category Deleted', `${target ? target.name : 'Category'} removed`, true);
+      } catch (err) {
+        notifyUpdateStatus('Category Delete', target ? target.name : 'Category', false, err.message);
+      }
       renderCurrentPage();
     }
     function openEditCategoryBudgetModal(id) {
@@ -2611,7 +2689,7 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       `);
     }
 
-    function handleEditCategoryBudget(e, id) {
+   async function handleEditCategoryBudget(e, id) {
       e.preventDefault();
       const cat = state.categories.find(c => c.id === id);
       if (!cat) return;
@@ -2619,11 +2697,16 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       cat.budget = newBudget;
       saveState();
       closeModal();
-      notifyUpdateStatus(
-        'Category Budget',
-        `${cat.name} limit set to ${newBudget ? formatMoney(newBudget) : 'No limit'}`,
-        true
-      );
+      try {
+        await syncCategoriesToFirestore();
+        notifyUpdateStatus(
+          'Category Budget',
+          `${cat.name} limit set to ${newBudget ? formatMoney(newBudget) : 'No limit'}`,
+          true
+        );
+      } catch (err) {
+        notifyUpdateStatus('Category Budget', cat.name, false, err.message);
+      }
       renderCurrentPage();
     }
 
@@ -2693,7 +2776,7 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       `);
     }
 
-    function handleAddIncomeSource(e) {
+    async function handleAddIncomeSource(e) {
       e.preventDefault();
       const name = document.getElementById('ns-name').value.trim();
       const description = document.getElementById('ns-desc').value.trim();
@@ -2706,7 +2789,12 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       });
       saveState();
       closeModal();
-      showToast(`Income source "${name}" added!`, 'success');
+      try {
+        await syncIncomeSourcesToFirestore();
+        notifyUpdateStatus('Income Source', `${name} added`, true);
+      } catch (err) {
+        notifyUpdateStatus('Income Source', name, false, err.message);
+      }
       renderCurrentPage();
     }
 
