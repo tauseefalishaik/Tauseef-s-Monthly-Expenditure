@@ -315,6 +315,9 @@
                   <p id="menu-profile-email" class="text-[11px] text-slate-400 truncate"></p>
                   <p id="menu-sync-status" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">Firebase Cloud Synced</p>
                 </div>
+                <button onclick="navigateTo('settings'); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                  <i data-lucide="settings" class="w-4 h-4 text-purple-600"></i> Account Settings
+                </button>
                 <button onclick="toggleDarkMode(); toggleProfileMenu();" class="w-full px-4 py-2.5 text-left text-sm flex items-center gap-2.5 text-slate-700 dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/30">
                   <i data-lucide="moon" class="w-4 h-4 text-purple-600"></i> Toggle Dark / Light
                 </button>
@@ -429,7 +432,6 @@
       measurementId: "G-82NF5HJ0PS"
     };
 
-    // Paste your 3 EmailJS keys from emailjs.com to enable Forgot Passcode 6-digit Gmail OTP
     const EMAILJS_CONFIG = {
       publicKey: '15rKxVqmScpFatu_7',
       serviceId: 'service_2r8h88f',
@@ -460,7 +462,8 @@
       { id: 'categories', label: 'Categories', icon: 'layout-grid' },
       { id: 'income-sources', label: 'Income Sources', icon: 'wallet' },
       { id: 'savings-goals', label: 'Savings & Goals', icon: 'target' },
-      { id: 'reports', label: 'Reports', icon: 'bar-chart-3' }
+      { id: 'reports', label: 'Reports', icon: 'bar-chart-3' },
+      { id: 'settings', label: 'Settings', icon: 'settings' }
     ];
 
     const DEFAULT_CATEGORIES = [
@@ -504,6 +507,9 @@
         settings: {
           profileName,
           profilePhoto: '',
+          mobile: '',
+          gender: '',
+          dob: '',
           currency: 'INR',
           darkMode: false,
           monthlyBudget: 0,
@@ -554,6 +560,9 @@
           if (parsed && Array.isArray(parsed.transactions)) {
             if (typeof parsed.settings.paydayStart === 'undefined') parsed.settings.paydayStart = 1;
             if (typeof parsed.settings.carryForward === 'undefined') parsed.settings.carryForward = true;
+            if (typeof parsed.settings.mobile === 'undefined') parsed.settings.mobile = '';
+            if (typeof parsed.settings.gender === 'undefined') parsed.settings.gender = '';
+            if (typeof parsed.settings.dob === 'undefined') parsed.settings.dob = '';
             return parsed;
           }
         }
@@ -855,7 +864,7 @@
             paydayStart: day,
             carryForward: carry,
             updatedAt: new Date().toISOString()
-          });
+          }, { merge: true });
         } catch (err) {
           showToast('Cloud save failed: ' + err.message, 'error');
         }
@@ -948,7 +957,9 @@
       fbUser = user;
       const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'User');
       state = loadUserLocalState(user.uid, displayName);
-      state.settings.profileName = displayName;
+      if (!state.settings.profileName || state.settings.profileName === 'User') {
+        state.settings.profileName = displayName;
+      }
       state.settings.profilePhoto = user.photoURL || '';
       saveState();
       syncSelectedMonthToPayday();
@@ -986,9 +997,15 @@
         .then(doc => {
           if (doc.exists) {
             const prefs = doc.data();
+            if (prefs.profileName) state.settings.profileName = prefs.profileName;
+            state.settings.mobile = prefs.mobile || '';
+            state.settings.gender = prefs.gender || '';
+            state.settings.dob = prefs.dob || '';
             state.settings.paydayStart = Number(prefs.paydayStart) || 1;
             state.settings.carryForward = prefs.carryForward !== false;
+            if (typeof prefs.darkMode === 'boolean') state.settings.darkMode = prefs.darkMode;
             saveState();
+            applyThemeAndProfile();
             syncSelectedMonthToPayday();
             updatePeriodUI();
             renderCurrentPage();
@@ -1477,13 +1494,11 @@
       document.getElementById('header-username').textContent = name;
       document.getElementById('menu-profile-name').textContent = name;
 
-      // Dynamic time-based greeting
       const greetingEl = document.getElementById('header-greeting');
       if (greetingEl) {
         greetingEl.textContent = `${getTimeGreeting()} ${name}`;
       }
 
-      // Personalized sidebar title with first name
       const sidebarNameEl = document.getElementById('sidebar-username');
       if (sidebarNameEl) {
         const firstName = name.trim().split(' ')[0] || 'My';
@@ -1492,7 +1507,6 @@
           : (firstName.toLowerCase().endsWith('s') ? `${firstName}'` : `${firstName}'s`);
       }
 
-      // Update both top-right avatar and left greeting avatar
       const avatarHtml = photo
         ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" class="w-full h-full object-cover rounded-full" />`
         : escapeHtml(name.charAt(0).toUpperCase());
@@ -1505,10 +1519,7 @@
     }
 
     function toggleDarkMode() {
-      state.settings.darkMode = !state.settings.darkMode;
-      saveState();
-      applyThemeAndProfile();
-      renderCurrentPage();
+      setDarkMode(!state.settings.darkMode);
     }
 
     function destroyAllCharts() {
@@ -1531,6 +1542,7 @@
         case 'income-sources': renderIncomeSourcesPage(container); break;
         case 'savings-goals': renderSavingsGoalsPage(container); break;
         case 'reports': renderReportsPage(container); break;
+        case 'settings': renderSettingsPage(container); break;
         default: renderDashboardPage(container);
       }
       lucide.createIcons();
@@ -2721,6 +2733,223 @@
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => formatAxis(v) } } } }
         });
       }
+    }
+
+    // =========================================================================
+    // PAGE 8: SETTINGS (PROFILE, APPEARANCE, SECURITY, PAYDAY & FOOTER)
+    // =========================================================================
+    function renderSettingsPage(container) {
+      const s = state.settings;
+      const email = fbUser?.email || '';
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-5">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Account Settings</h2>
+            <p class="text-xs text-slate-500">Manage your personal details, dashboard appearance, security passcode, and salary cycle.</p>
+          </div>
+
+          <!-- 1. Personal Information -->
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 sm:p-6 card-shadow border border-purple-100/70 dark:border-purple-900/40">
+            <div class="flex items-center gap-2.5 mb-4">
+              <div class="w-8 h-8 rounded-xl purple-gradient text-white flex items-center justify-center">
+                <i data-lucide="user" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Personal Information</h3>
+                <p class="text-[11px] text-slate-400">Saved privately to your account.</p>
+              </div>
+            </div>
+
+            <form onsubmit="handleSaveProfileSettings(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Full Name</label>
+                  <input type="text" id="set-name" value="${escapeHtml(s.profileName || '')}" required placeholder="Your full name"
+                    class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Email Address</label>
+                  <input type="email" value="${escapeHtml(email)}" disabled
+                    class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-100 dark:border-purple-900 bg-slate-100 dark:bg-[#120C24]/60 text-slate-500 cursor-not-allowed" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Mobile Number</label>
+                  <input type="tel" id="set-mobile" value="${escapeHtml(s.mobile || '')}" placeholder="e.g., +91 98765 43210"
+                    class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Gender</label>
+                  <select id="set-gender" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <option value="" ${!s.gender ? 'selected' : ''}>Prefer not to say</option>
+                    <option value="Male" ${s.gender === 'Male' ? 'selected' : ''}>Male</option>
+                    <option value="Female" ${s.gender === 'Female' ? 'selected' : ''}>Female</option>
+                    <option value="Other" ${s.gender === 'Other' ? 'selected' : ''}>Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 dark:text-purple-200 mb-1">Date of Birth</label>
+                  <input type="date" id="set-dob" value="${escapeHtml(s.dob || '')}"
+                    class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-1">
+                <button type="submit" class="px-5 py-2.5 rounded-xl purple-gradient text-white text-xs font-bold shadow-lg shadow-purple-500/20">
+                  Save Personal Info
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 2. Appearance & Payday Cycle -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2.5 mb-3">
+                  <div class="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 flex items-center justify-center">
+                    <i data-lucide="palette" class="w-4 h-4"></i>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Page Appearance</h3>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Switch between Light and Dark mode for comfortable viewing.</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="setDarkMode(false)" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${!s.darkMode ? 'purple-gradient text-white border-transparent shadow' : 'border-purple-200 dark:border-purple-800 text-slate-600 dark:text-purple-200'}">
+                  <i data-lucide="sun" class="w-4 h-4"></i> Light Mode
+                </button>
+                <button type="button" onclick="setDarkMode(true)" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${s.darkMode ? 'purple-gradient text-white border-transparent shadow' : 'border-purple-200 dark:border-purple-800 text-slate-600 dark:text-purple-200'}">
+                  <i data-lucide="moon" class="w-4 h-4"></i> Dark Mode
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2.5 mb-3">
+                  <div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 flex items-center justify-center">
+                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Payday & Balance Cycle</h3>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">
+                  Current cycle starts on <strong>Day ${s.paydayStart || 1}</strong> • Carry-Forward is <strong>${s.carryForward !== false ? 'ON' : 'OFF'}</strong>.
+                </p>
+              </div>
+              <button type="button" onclick="openPaydaySettingsModal()" class="w-full py-2.5 rounded-xl bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 hover:bg-purple-100 text-xs font-bold transition">
+                Configure Payday & Carry-Forward
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Security & Passcode -->
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Dashboard Passcode & Security</h3>
+                <p class="text-xs text-slate-500">Update your private unlock passcode anytime or sign out of this device.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openChangePasscodeModal()" class="px-4 py-2 rounded-xl purple-gradient text-white text-xs font-bold shadow">
+                Change Passcode
+              </button>
+              <button type="button" onclick="logoutFirebase()" class="px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 transition">
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Support & Footer -->
+          <footer class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 sm:p-6 card-shadow border border-purple-100/70 dark:border-purple-900/40 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
+                  <i data-lucide="life-buoy" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Need Help or Found an Issue?</h3>
+                  <p class="text-xs text-slate-500 dark:text-purple-200/70 mt-0.5">
+                    Facing a sync issue, bug, or have a feature request? Reach out directly via email.
+                  </p>
+                </div>
+              </div>
+              <a href="mailto:tauseefali12@gmail.com?subject=Support%20Request%20-%20Monthly%20Expenditure%20Dashboard"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl purple-gradient text-white text-xs font-bold shadow shrink-0">
+                <i data-lucide="mail" class="w-4 h-4"></i> tauseefali12@gmail.com
+              </a>
+            </div>
+
+            <div class="pt-4 border-t border-purple-100 dark:border-purple-900/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1">
+                <span class="font-semibold text-slate-600 dark:text-purple-200">Monthly Expenditure Dashboard</span>
+                <span>v1.0 • Firebase Realtime</span>
+                <button type="button" onclick="openPrivacyInfoModal()" class="text-purple-600 dark:text-purple-400 font-semibold hover:underline">
+                  Privacy & Data Security
+                </button>
+              </div>
+              <p>© ${new Date().getFullYear()} Monthly Expenditure. All rights reserved.</p>
+            </div>
+          </footer>
+        </div>
+      `;
+    }
+
+    async function setDarkMode(enabled) {
+      state.settings.darkMode = enabled;
+      saveState();
+      applyThemeAndProfile();
+      renderCurrentPage();
+      if (fbDb && fbUser) {
+        fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('preferences')
+          .set({ darkMode: enabled }, { merge: true }).catch(() => {});
+      }
+    }
+
+    async function handleSaveProfileSettings(e) {
+      e.preventDefault();
+      const profileName = document.getElementById('set-name').value.trim();
+      const mobile = document.getElementById('set-mobile').value.trim();
+      const gender = document.getElementById('set-gender').value;
+      const dob = document.getElementById('set-dob').value;
+
+      state.settings.profileName = profileName || state.settings.profileName;
+      state.settings.mobile = mobile;
+      state.settings.gender = gender;
+      state.settings.dob = dob;
+      saveState();
+      applyThemeAndProfile();
+
+      if (fbDb && fbUser) {
+        try {
+          await fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('preferences').set({
+            profileName: state.settings.profileName,
+            mobile,
+            gender,
+            dob,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          showToast('Personal information saved!', 'success');
+        } catch (err) {
+          showToast('Cloud save failed: ' + err.message, 'error');
+        }
+      }
+    }
+
+    function openPrivacyInfoModal() {
+      openModal('Privacy & Data Security', `
+        <div class="space-y-3 text-xs text-slate-600 dark:text-purple-200/80 leading-relaxed">
+          <p><strong class="text-slate-800 dark:text-white">Private Cloud Storage:</strong> All transactions, savings goals, and settings are isolated under your unique account ID in Firebase Firestore. No other user can view or edit your data.</p>
+          <p><strong class="text-slate-800 dark:text-white">Passcode Protection:</strong> Your dashboard passcode is encrypted using SHA-256 hashing before saving and is never stored or visible in plain text.</p>
+          <p><strong class="text-slate-800 dark:text-white">Data Portability:</strong> You can export your complete financial history anytime in CSV or Excel format from the Reports section.</p>
+          <p class="pt-2 border-t border-purple-100 dark:border-purple-900/40">
+            For account assistance or bug reports, email <a href="mailto:tauseefali12@gmail.com" class="text-purple-600 dark:text-purple-400 font-bold hover:underline">tauseefali12@gmail.com</a>.
+          </p>
+        </div>
+      `);
     }
 
     function exportCSV() {
