@@ -1551,12 +1551,13 @@
     // =========================================================================
     // PAGE 1: MAIN DASHBOARD
     // =========================================================================
-    function renderDashboardPage(container) {
+   function renderDashboardPage(container) {
       const periodTxns = getPeriodTransactions();
       const metrics = computeMetrics(periodTxns);
       const carryForward = computeCarryForward();
       const availableBalance = Math.max(0, carryForward + metrics.totalIncome - metrics.totalExpense);
       const breakdown = computeCategoryBreakdown(periodTxns);
+      const borrowedBreakdown = computeCategoryBreakdown(periodTxns.filter(t => t.source === 'Borrowed Money'));
       const yearTxns = getYearTransactions(selectedYear);
       const yearMetrics = computeMetrics(yearTxns);
       const avgMonthlySpend = yearMetrics.totalExpense / 12;
@@ -1569,61 +1570,73 @@
       const periodText = viewMode === 'yearly' ? `Year ${selectedYear}` : 'This Cycle';
 
       container.innerHTML = `
-        <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5 mb-5">
-          <div class="card-hover rounded-2xl p-4 bg-[#DCFCE7] dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-emerald-900/60 flex items-center justify-center text-emerald-600 dark:text-emerald-300 shadow-sm shrink-0">
+        <!-- 6-CARD KPI ROW -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5 mb-5">
+          <div class="card-hover rounded-2xl p-4 bg-[#DCFCE7] dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-white/80 dark:bg-emerald-900/60 flex items-center justify-center text-emerald-600 dark:text-emerald-300 shadow-sm shrink-0">
               <i data-lucide="briefcase" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
               <p class="text-xs font-semibold text-emerald-900/70 dark:text-emerald-200/80">Total Income</p>
-              <p class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.totalIncome)}</p>
+              <p class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.totalIncome)}</p>
             </div>
           </div>
 
-          <div class="card-hover rounded-2xl p-4 bg-[#FCE7F3] dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/50 flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-300 shadow-sm shrink-0">
+          <div class="card-hover rounded-2xl p-4 bg-[#FCE7F3] dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/50 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-white/80 dark:bg-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-300 shadow-sm shrink-0">
               <i data-lucide="trending-up" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
               <p class="text-xs font-semibold text-rose-900/70 dark:text-rose-200/80">Total Expenditure</p>
-              <p class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.totalExpense)}</p>
+              <p class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.totalExpense)}</p>
             </div>
           </div>
 
-          <div class="card-hover rounded-2xl p-4 bg-[#DBEAFE] dark:bg-blue-950/50 border border-blue-200/70 dark:border-blue-800/50 flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-blue-900/60 flex items-center justify-center text-blue-600 dark:text-blue-300 shadow-sm shrink-0">
+          <div class="card-hover rounded-2xl p-4 bg-[#DBEAFE] dark:bg-blue-950/50 border border-blue-200/70 dark:border-blue-800/50 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-white/80 dark:bg-blue-900/60 flex items-center justify-center text-blue-600 dark:text-blue-300 shadow-sm shrink-0">
               <i data-lucide="piggy-bank" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
               <p class="text-xs font-semibold text-blue-900/70 dark:text-blue-200/80">Total Savings</p>
-              <p class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(availableBalance)}</p>
-              ${carryForward !== 0 ? `<p class="text-[10px] font-semibold text-blue-700/80 dark:text-blue-300/80 truncate">${carryForward > 0 ? '+' : ''}${formatMoney(carryForward)} carry-forward</p>` : ''}
+              <p class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(availableBalance)}</p>
+              ${carryForward !== 0 ? `<p class="text-[10px] font-semibold text-blue-700/80 dark:text-blue-300/80 truncate">${carryForward > 0 ? '+' : ''}${formatMoney(carryForward)} carry-fwd</p>` : ''}
             </div>
           </div>
 
-          <div class="card-hover rounded-2xl p-4 bg-[#EDE9FE] dark:bg-purple-950/60 border border-purple-200/70 dark:border-purple-800/50 flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-purple-900/60 flex items-center justify-center text-purple-600 dark:text-purple-300 shadow-sm shrink-0">
+          <div class="card-hover rounded-2xl p-4 bg-[#EDE9FE] dark:bg-purple-950/60 border border-purple-200/70 dark:border-purple-800/50 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-white/80 dark:bg-purple-900/60 flex items-center justify-center text-purple-600 dark:text-purple-300 shadow-sm shrink-0">
               <i data-lucide="coins" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
               <p class="text-xs font-semibold text-purple-900/70 dark:text-purple-200/80">Salary Spent</p>
-              <p class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.salarySpent)}</p>
+              <p class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.salarySpent)}</p>
             </div>
           </div>
 
-          <div class="card-hover rounded-2xl p-4 bg-[#FFEDD5] dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-800/50 flex items-center gap-3.5 sm:col-span-2 md:col-span-1">
-            <div class="w-11 h-11 rounded-2xl bg-white/80 dark:bg-orange-900/60 flex items-center justify-center text-orange-600 dark:text-orange-300 shadow-sm shrink-0">
+          <div class="card-hover rounded-2xl p-4 bg-[#FEF3C7] dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/50 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-white/80 dark:bg-amber-900/60 flex items-center justify-center text-amber-600 dark:text-amber-300 shadow-sm shrink-0">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-amber-900/70 dark:text-amber-200/80">Borrowed Amount</p>
+              <p class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.borrowedReceived)}</p>
+            </div>
+          </div>
+
+          <div class="card-hover rounded-2xl p-4 bg-[#FFEDD5] dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-800/50 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-white/80 dark:bg-orange-900/60 flex items-center justify-center text-orange-600 dark:text-orange-300 shadow-sm shrink-0">
               <i data-lucide="handshake" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
               <p class="text-xs font-semibold text-orange-900/70 dark:text-orange-200/80">Borrowed Spent</p>
-              <p class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.borrowedSpent)}</p>
+              <p class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.borrowedSpent)}</p>
             </div>
           </div>
         </section>
 
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-5">
           <div class="xl:col-span-8 flex flex-col gap-5">
+            <!-- Row 1: Overall Expense Breakdown & Income vs Expense -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40">
                 <div class="flex items-center justify-between mb-4">
@@ -1639,8 +1652,8 @@
                       <span class="text-[11px] font-medium text-slate-400">Total Spent</span>
                     </div>
                   </div>
-                  <div class="flex-1 w-full space-y-2.5">
-                    ${breakdown.length ? breakdown.slice(0, 5).map(item => `
+                  <div class="flex-1 w-full space-y-2.5 max-h-44 overflow-y-auto pr-1">
+                    ${breakdown.length ? breakdown.map(item => `
                       <div class="flex items-center justify-between text-xs">
                         <div class="flex items-center gap-2 min-w-0">
                           <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:${item.bg}; color:${item.color}">
@@ -1682,6 +1695,70 @@
               </div>
             </div>
 
+            <!-- Row 2: Borrowed Expense Breakdown & Borrowed vs Spent -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-orange-100/80 dark:border-orange-900/40">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                    Borrowed Breakdown <span class="text-xs font-medium text-slate-400">(${periodText})</span>
+                  </h3>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center gap-4">
+                  <div class="relative w-44 h-44 shrink-0">
+                    <canvas id="chart-borrowed-doughnut"></canvas>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span class="text-base font-extrabold text-slate-900 dark:text-white">${formatMoney(metrics.borrowedSpent)}</span>
+                      <span class="text-[11px] font-medium text-slate-400">Borrowed Spent</span>
+                    </div>
+                  </div>
+                  <div class="flex-1 w-full space-y-2.5 max-h-44 overflow-y-auto pr-1">
+                    ${borrowedBreakdown.length ? borrowedBreakdown.map(item => `
+                      <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:${item.bg}; color:${item.color}">
+                            <i data-lucide="${item.icon}" class="w-3.5 h-3.5"></i>
+                          </span>
+                          <span class="font-semibold text-slate-700 dark:text-purple-100 truncate">${escapeHtml(item.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="font-bold text-slate-900 dark:text-white">${formatMoney(item.amount)}</span>
+                          <span class="text-[11px] text-slate-400 w-10 text-right">${item.percent}%</span>
+                        </div>
+                      </div>
+                    `).join('') : `<p class="text-xs text-slate-400 text-center py-6">No borrowed expenses for this period.</p>`}
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-orange-100/80 dark:border-orange-900/40 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                    Borrowed vs Spent <span class="text-xs font-medium text-slate-400">(${periodText})</span>
+                  </h3>
+                  <div class="flex items-center gap-3 text-xs font-semibold">
+                    <span class="flex items-center gap-1 text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Borrowed</span>
+                    <span class="flex items-center gap-1 text-orange-600"><span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span>Spent</span>
+                  </div>
+                </div>
+                <div class="h-44 w-full"><canvas id="chart-borrowed-bar"></canvas></div>
+                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-purple-50 dark:border-purple-900/40 text-center">
+                  <div>
+                    <p class="text-sm font-extrabold text-amber-600">${formatMoney(metrics.borrowedReceived)}</p>
+                    <p class="text-[11px] text-slate-400">Borrowed</p>
+                  </div>
+                  <div>
+                    <p class="text-sm font-extrabold text-orange-600">${formatMoney(metrics.borrowedSpent)}</p>
+                    <p class="text-[11px] text-slate-400">Spent</p>
+                  </div>
+                  <div>
+                    <p class="text-sm font-extrabold text-slate-900 dark:text-white">${formatMoney(Math.max(0, metrics.borrowedReceived - metrics.borrowedSpent))}</p>
+                    <p class="text-[11px] text-slate-400">Remaining</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 3: Income Sources, Top Categories, Recent Transactions -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
                 <div>
@@ -1790,6 +1867,7 @@
             </div>
           </div>
 
+          <!-- Right Column: Quick Add Transaction -->
           <div class="xl:col-span-4 bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
             <div>
               <div class="flex items-center gap-2.5 mb-4">
@@ -1908,9 +1986,8 @@
         </section>
       `;
 
-      initDashboardCharts(breakdown, metrics, computeMonthlyTrend(selectedYear));
+      initDashboardCharts(breakdown, borrowedBreakdown, metrics, computeMonthlyTrend(selectedYear));
     }
-
     function setQuickType(type) {
       quickTxnType = type;
       renderCurrentPage();
@@ -1940,7 +2017,7 @@
       }
     }
 
-    function initDashboardCharts(breakdown, metrics, trendData) {
+  function initDashboardCharts(breakdown, borrowedBreakdown, metrics, trendData) {
       const isDark = state.settings.darkMode;
       const textColor = isDark ? '#C4B5FD' : '#64748B';
       const gridColor = isDark ? 'rgba(139, 92, 246, 0.12)' : 'rgba(139, 92, 246, 0.08)';
@@ -1983,6 +2060,44 @@
         });
       }
 
+      const ctxBorrowedDoughnut = document.getElementById('chart-borrowed-doughnut');
+      if (ctxBorrowedDoughnut) {
+        charts.borrowedDoughnut = new Chart(ctxBorrowedDoughnut, {
+          type: 'doughnut',
+          data: {
+            labels: borrowedBreakdown.length ? borrowedBreakdown.map(b => b.name) : ['No Data'],
+            datasets: [{
+              data: borrowedBreakdown.length ? borrowedBreakdown.map(b => b.amount) : [1],
+              backgroundColor: borrowedBreakdown.length ? borrowedBreakdown.map(b => b.color) : ['#E2E8F0'],
+              borderWidth: 0, hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '70%',
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${formatMoney(ctx.raw)}` } } }
+          }
+        });
+      }
+
+      const ctxBorrowedBar = document.getElementById('chart-borrowed-bar');
+      if (ctxBorrowedBar) {
+        charts.borrowedBar = new Chart(ctxBorrowedBar, {
+          type: 'bar',
+          data: {
+            labels: ['Borrowed', 'Spent'],
+            datasets: [{ data: [metrics.borrowedReceived, metrics.borrowedSpent], backgroundColor: ['#F59E0B', '#EA580C'], borderRadius: 10, barPercentage: 0.55 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${formatMoney(ctx.raw)}` } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor, font: { weight: 'bold' } } },
+              y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => formatAxis(v) } }
+            }
+          }
+        });
+      }
+
       const ctx3 = document.getElementById('chart-monthly-trend');
       if (ctx3) {
         const grad = ctx3.getContext('2d').createLinearGradient(0, 0, 0, 140);
@@ -2008,7 +2123,6 @@
         });
       }
     }
-
     // =========================================================================
     // PAGE 2: ADD TRANSACTION (FULL PAGE)
     // =========================================================================
