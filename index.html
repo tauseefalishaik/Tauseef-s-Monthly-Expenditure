@@ -977,13 +977,13 @@
 
       if (unsubTxns) unsubTxns();
       if (unsubGoals) unsubGoals();
-
-      unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
+unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
         .orderBy('date', 'desc')
         .onSnapshot(snap => {
           state.transactions = snap.docs.map(d => d.data());
           saveState();
-          renderCurrentPage();
+          // Do not re-render while the user is editing Settings
+          if (currentPage !== 'settings') renderCurrentPage();
         }, err => console.warn('Transactions sync error:', err));
 
       unsubGoals = fbDb.collection('users').doc(user.uid).collection('goals')
@@ -998,11 +998,11 @@
           if (doc.exists) {
             const prefs = doc.data();
             if (prefs.profileName) state.settings.profileName = prefs.profileName;
-            state.settings.mobile = prefs.mobile || '';
-            state.settings.gender = prefs.gender || '';
-            state.settings.dob = prefs.dob || '';
-            state.settings.paydayStart = Number(prefs.paydayStart) || 1;
-            state.settings.carryForward = prefs.carryForward !== false;
+            if (prefs.mobile !== undefined) state.settings.mobile = prefs.mobile;
+            if (prefs.gender !== undefined) state.settings.gender = prefs.gender;
+            if (prefs.dob !== undefined) state.settings.dob = prefs.dob;
+            if (prefs.paydayStart) state.settings.paydayStart = Number(prefs.paydayStart);
+            if (typeof prefs.carryForward === 'boolean') state.settings.carryForward = prefs.carryForward;
             if (typeof prefs.darkMode === 'boolean') state.settings.darkMode = prefs.darkMode;
             saveState();
             applyThemeAndProfile();
@@ -1011,8 +1011,7 @@
             renderCurrentPage();
           }
         }).catch(err => console.warn('Preferences sync error:', err));
-    }
-
+      
     async function logoutFirebase() {
       const uidToClear = fbUser?.uid || pendingAuthUser?.uid;
       if (uidToClear) localStorage.removeItem(`passcode_unlocked_${uidToClear}`);
@@ -3023,7 +3022,7 @@
       }
     }
 
-    async function handleSaveProfileSettings(e) {
+   async function handleSaveProfileSettings(e) {
       e.preventDefault();
       const profileName = document.getElementById('set-name').value.trim();
       const mobile = document.getElementById('set-mobile').value.trim();
@@ -3039,6 +3038,9 @@
 
       if (fbDb && fbUser) {
         try {
+          if (profileName && fbUser.displayName !== profileName) {
+            await fbUser.updateProfile({ displayName: profileName }).catch(() => {});
+          }
           await fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('preferences').set({
             profileName: state.settings.profileName,
             mobile,
@@ -3048,8 +3050,10 @@
           }, { merge: true });
           showToast('Personal information saved!', 'success');
         } catch (err) {
-          showToast('Cloud save failed: ' + err.message, 'error');
+          showToast('Saved locally, but cloud sync failed: ' + err.message, 'warning');
         }
+      } else {
+        showToast('Personal information saved!', 'success');
       }
     }
 
