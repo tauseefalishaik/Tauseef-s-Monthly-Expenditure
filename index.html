@@ -1011,6 +1011,7 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
             renderCurrentPage();
           }
         }).catch(err => console.warn('Preferences sync error:', err));
+      }
       
     async function logoutFirebase() {
       const uidToClear = fbUser?.uid || pendingAuthUser?.uid;
