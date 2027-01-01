@@ -2540,7 +2540,10 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
                       <p class="text-[11px] text-slate-400">Budget: ${cat.budget ? formatMoney(cat.budget) : 'No limit'}</p>
                     </div>
                   </div>
-                  <button onclick="deleteCategory('${cat.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                 <div class="flex items-center gap-1">
+                    <button onclick="openEditCategoryBudgetModal('${cat.id}')" title="Set Budget Limit" class="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/30"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                    <button onclick="deleteCategory('${cat.id}')" title="Delete Category" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
                 </div>
                 <div class="flex items-baseline justify-between text-xs mb-1.5">
                   <span class="font-bold text-slate-800 dark:text-white">${formatMoney(spent)} spent</span>
@@ -2587,6 +2590,40 @@ unsubTxns = fbDb.collection('users').doc(user.uid).collection('transactions')
       state.categories = state.categories.filter(c => c.id !== id);
       saveState();
       showToast('Category removed.', 'info');
+      renderCurrentPage();
+    }
+    function openEditCategoryBudgetModal(id) {
+      const cat = state.categories.find(c => c.id === id);
+      if (!cat) return;
+      openModal(`Set Monthly Budget — ${cat.name}`, `
+        <form onsubmit="handleEditCategoryBudget(event, '${id}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold mb-1">Monthly Budget Limit (₹)</label>
+            <p class="text-[11px] text-slate-400 mb-2">Enter <strong>0</strong> to remove the limit.</p>
+            <input type="number" id="ec-budget" min="0" value="${cat.budget || 0}" required
+              class="w-full px-3.5 py-2 text-sm font-bold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#120C24]" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-purple-900/40">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold purple-gradient text-white">Save Budget</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleEditCategoryBudget(e, id) {
+      e.preventDefault();
+      const cat = state.categories.find(c => c.id === id);
+      if (!cat) return;
+      const newBudget = Math.max(0, Number(document.getElementById('ec-budget').value) || 0);
+      cat.budget = newBudget;
+      saveState();
+      closeModal();
+      notifyUpdateStatus(
+        'Category Budget',
+        `${cat.name} limit set to ${newBudget ? formatMoney(newBudget) : 'No limit'}`,
+        true
+      );
       renderCurrentPage();
     }
 
