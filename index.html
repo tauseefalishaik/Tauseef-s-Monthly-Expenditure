@@ -872,13 +872,21 @@ let customReport = {
 
     async function checkPasscodeGate(user) {
       pendingAuthUser = user;
+      const unlockedHash = localStorage.getItem(`passcode_unlocked_${user.uid}`);
+
+      // Fast-path: if offline and already unlocked on this device, enter immediately
+      if (!navigator.onLine && unlockedHash) {
+        currentStoredPasscodeHash = unlockedHash;
+        document.getElementById('passcode-gate').classList.add('hidden');
+        enterDashboardForUser(user);
+        return;
+      }
+
       try {
         const docRef = fbDb.collection('users').doc(user.uid).collection('security').doc('passcode');
         const snap = await docRef.get();
         const savedHash = snap.exists ? snap.data().hash : null;
         currentStoredPasscodeHash = savedHash;
-
-        const unlockedHash = localStorage.getItem(`passcode_unlocked_${user.uid}`);
 
         if (savedHash && unlockedHash === savedHash) {
           document.getElementById('passcode-gate').classList.add('hidden');
@@ -911,7 +919,13 @@ let customReport = {
         }
         lucide.createIcons();
       } catch (err) {
-        showToast('Passcode check error: ' + err.message, 'error');
+        if (unlockedHash) {
+          currentStoredPasscodeHash = unlockedHash;
+          document.getElementById('passcode-gate').classList.add('hidden');
+          enterDashboardForUser(user);
+        } else {
+          showToast('Passcode check error: ' + err.message, 'error');
+        }
       }
     }
 
@@ -1719,18 +1733,24 @@ let customReport = {
         notes: normalizedTx.notes || ''
       };
 
-      state.transactions.unshift(record);
+     state.transactions.unshift(record);
       saveState();
-
-      try {
-        await fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(record.id).set(record);
-        notifyUpdateStatus('Transaction', `${record.title} (${formatMoney(record.amount)})`, true);
-      } catch (err) {
-        notifyUpdateStatus('Transaction', `${record.title}`, false, err.message);
-      }
       renderCurrentPage();
-    }
 
+      // Queue write in Firestore (syncs immediately online, or auto-syncs when Wi-Fi returns)
+      const writePromise = fbDb.collection('users').doc(fbUser.uid).collection('transactions').doc(record.id).set(record);
+
+      if (!navigator.onLine) {
+        showToast(`Saved offline — will auto-sync to Firebase when online.`, 'warning');
+      }
+
+      writePromise
+        .then(() => {
+          notifyUpdateStatus('Transaction', `${record.title} (${formatMoney(record.amount)})`, true);
+        })
+        .catch(err => {
+          notifyUpdateStatus('Transaction', `${record.title}`, false, err.message);
+        });
     function confirmAddDuplicateTx() {
       const txToSave = pendingDuplicateTx;
       pendingDuplicateTx = null;
