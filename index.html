@@ -850,21 +850,24 @@
       `);
     }
 
-    async function handleChangePasscode(e) {
+   async function handleChangePasscode(e) {
       e.preventDefault();
       if (!fbUser) return;
-      const cur = document.getElementById('cp-current').value.trim();
+      const curInput = document.getElementById('cp-current');
+      const cur = curInput.value.trim();
       const next = document.getElementById('cp-new').value.trim();
       const conf = document.getElementById('cp-confirm').value.trim();
 
       if (next !== conf) {
-        notifyUpdateStatus('Passcode', 'New passcodes did not match', false);
+        showToast('New passcodes do not match.', 'error');
         return;
       }
 
       const curHash = await hashPasscode(fbUser.uid, cur);
       if (curHash !== currentStoredPasscodeHash) {
-        notifyUpdateStatus('Passcode', 'Current passcode was incorrect', false);
+        showToast('Incorrect current passcode.', 'error');
+        curInput.value = '';
+        curInput.focus();
         return;
       }
 
@@ -882,7 +885,6 @@
         notifyUpdateStatus('Passcode', 'Your dashboard passcode', false, err.message);
       }
     }
-
     function syncSelectedMonthToPayday() {
       const startDay = Number(state.settings.paydayStart) || 1;
       const now = new Date();
