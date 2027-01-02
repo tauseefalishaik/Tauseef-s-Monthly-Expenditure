@@ -113,6 +113,18 @@
       background-color: var(--dark-bg);
       color: #F3F0FF;
     }
+    /* Fixes black calendar/clock icons & dark dropdowns in Dark Mode */
+    html.dark {
+      color-scheme: dark;
+    }
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      color: #F3F0FF;
+    }
+    html.dark input::placeholder {
+      color: #94A3B8;
+    }
     #sidebar {
       background-color: var(--sidebar-bg) !important;
     }
@@ -617,16 +629,52 @@
 
     const charts = {};
     let customReport = {
-      start: new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10),
-      end: new Date().toISOString().slice(0, 10)
+      start: '',
+      end: ''
     };
+
+    function formatDateToDMY(d) {
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function parseDMYToDate(str, endOfDay = false) {
+      const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(str || '').trim());
+      if (!m) return null;
+      const day = Number(m[1]), month = Number(m[2]), year = Number(m[3]);
+      if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+      const d = new Date(year, month - 1, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0);
+      if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+      return d;
+    }
 
     function setCustomReportPreset(days) {
       const end = new Date();
       const start = new Date(end.getTime() - (days - 1) * 86400000);
-      const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      customReport.start = fmt(start);
-      customReport.end = fmt(end);
+      customReport.start = formatDateToDMY(start);
+      customReport.end = formatDateToDMY(end);
+      renderCurrentPage();
+    }
+
+    function handleCustomDateInput(field, inputEl) {
+      // Auto-insert slashes as user types digits (dd/mm/yyyy)
+      const digits = inputEl.value.replace(/\D/g, '').slice(0, 8);
+      let formatted = digits;
+      if (digits.length > 4) formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      else if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      inputEl.value = formatted;
+      customReport[field] = formatted;
+
+      // Refresh report automatically once a full valid dd/mm/yyyy is entered or cleared
+      if (formatted === '' || parseDMYToDate(formatted)) {
+        renderCurrentPage();
+      }
+    }
+
+    function clearCustomReportDate(field) {
+      customReport[field] = '';
       renderCurrentPage();
     }
     function updateCustomReportDate(field, val) {
@@ -1065,6 +1113,7 @@
       state.settings.profilePhoto = user.photoURL || '';
       saveState();
       syncSelectedMonthToPayday();
+      customReport = { start: '', end: '' };
 
       document.getElementById('auth-gate').classList.add('hidden');
       document.getElementById('passcode-gate').classList.add('hidden');
@@ -3369,18 +3418,19 @@
     // =========================================================================
     // PAGE 7: REPORTS & ANALYTICS
     // =========================================================================
-    function renderReportsPage(container) {
+function renderReportsPage(container) {
       const yearTxns = getYearTransactions(selectedYear);
       const ym = computeMetrics(yearTxns);
       const breakdown = computeCategoryBreakdown(yearTxns);
       const salaryUtilPct = ym.earnedIncome > 0 ? Math.min(100, Math.round((ym.salarySpent / ym.earnedIncome) * 100)) : 0;
 
-      // Custom Date-Range (Trip / Event Mode) calculations
-      const validRange = customReport.start && customReport.end && customReport.start <= customReport.end;
-      const startDt = validRange ? new Date(customReport.start + 'T00:00:00') : null;
-      const endDt = validRange ? new Date(customReport.end + 'T23:59:59.999') : null;
+      // Custom Date-Range (Trip / Event Mode) calculations using dd/mm/yyyy
+      const startDt = parseDMYToDate(customReport.start, false);
+      const endDt = parseDMYToDate(customReport.end, true);
+      const bothEmpty = !customReport.start && !customReport.end;
+      const validRange = !!(startDt && endDt && startDt <= endDt);
       const dayCount = validRange
-        ? Math.max(1, Math.round((new Date(customReport.end + 'T00:00:00') - new Date(customReport.start + 'T00:00:00')) / 86400000) + 1)
+        ? Math.max(1, Math.round((new Date(endDt.getFullYear(), endDt.getMonth(), endDt.getDate()) - new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate())) / 86400000) + 1)
         : 0;
 
       const rangeTxns = validRange
@@ -3397,14 +3447,14 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5 no-print">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Financial Reports & Analytics (${selectedYear})</h2>
-            <p class="text-xs text-slate-500">Downloadable summaries for tax, budgeting, and personal audits.</p>
+            <p class="text-xs text-slate-500 dark:text-purple-200/70">Downloadable summaries for tax, budgeting, and personal audits.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-200 dark:border-purple-800 text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-purple-50">
-              <i data-lucide="download" class="w-4 h-4 text-purple-600"></i> Export CSV
+            <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-200 dark:border-purple-800 text-xs font-bold text-slate-700 dark:text-purple-100 flex items-center gap-1.5 shadow-sm hover:bg-purple-50 dark:hover:bg-purple-900/30">
+              <i data-lucide="download" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i> Export CSV
             </button>
-            <button onclick="exportExcel()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-200 dark:border-purple-800 text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-purple-50">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export Excel
+            <button onclick="exportExcel()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-200 dark:border-purple-800 text-xs font-bold text-slate-700 dark:text-purple-100 flex items-center gap-1.5 shadow-sm hover:bg-purple-50 dark:hover:bg-purple-900/30">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i> Export Excel
             </button>
             <button onclick="window.print()" class="px-3.5 py-2 rounded-xl purple-gradient text-white text-xs font-bold flex items-center gap-1.5 shadow">
               <i data-lucide="printer" class="w-4 h-4"></i> Print / PDF
@@ -3413,10 +3463,10 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Earned Income (${selectedYear})</p><p class="text-xl font-extrabold text-emerald-600 mt-1">${formatMoney(ym.earnedIncome)}</p></div>
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Total Borrowed (${selectedYear})</p><p class="text-xl font-extrabold text-orange-600 mt-1">${formatMoney(ym.borrowedReceived)}</p></div>
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Salary Utilization</p><p class="text-xl font-extrabold text-purple-600 mt-1">${salaryUtilPct}%</p></div>
-          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Net Annual Savings</p><p class="text-xl font-extrabold text-blue-600 mt-1">${formatMoney(ym.totalSavings)}</p></div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Earned Income (${selectedYear})</p><p class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${formatMoney(ym.earnedIncome)}</p></div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Total Borrowed (${selectedYear})</p><p class="text-xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${formatMoney(ym.borrowedReceived)}</p></div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Salary Utilization</p><p class="text-xl font-extrabold text-purple-600 dark:text-purple-400 mt-1">${salaryUtilPct}%</p></div>
+          <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 card-shadow border border-purple-100/70 dark:border-purple-900/40"><p class="text-xs text-slate-400">Net Annual Savings</p><p class="text-xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">${formatMoney(ym.totalSavings)}</p></div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
@@ -3429,7 +3479,7 @@
             <div class="space-y-3 max-h-64 overflow-y-auto pr-1">
               ${breakdown.map(b => `
                 <div>
-                  <div class="flex justify-between text-xs font-semibold mb-1"><span>${escapeHtml(b.name)}</span><span>${formatMoney(b.amount)} (${b.percent}%)</span></div>
+                  <div class="flex justify-between text-xs font-semibold text-slate-700 dark:text-purple-100 mb-1"><span>${escapeHtml(b.name)}</span><span>${formatMoney(b.amount)} (${b.percent}%)</span></div>
                   <div class="h-2 bg-purple-100 dark:bg-purple-900/40 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${b.percent}%; background:${b.color}"></div></div>
                 </div>
               `).join('') || '<p class="text-xs text-slate-400">No data for this year.</p>'}
@@ -3446,34 +3496,48 @@
               </div>
               <div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Custom Date-Range Report (Trip / Event Mode)</h3>
-                <p class="text-xs text-slate-500">Pick any start and end date for an instant total, daily average, and category breakdown.</p>
+                <p class="text-xs text-slate-500 dark:text-purple-200/70">Enter any start and end date (dd/mm/yyyy) for an instant total, daily average, and category breakdown.</p>
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5 no-print">
-              <button type="button" onclick="setCustomReportPreset(3)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 transition">3 Days</button>
-              <button type="button" onclick="setCustomReportPreset(7)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 transition">7 Days</button>
-              <button type="button" onclick="setCustomReportPreset(14)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 transition">14 Days</button>
-              <button type="button" onclick="setCustomReportPreset(30)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 transition">30 Days</button>
+              <button type="button" onclick="setCustomReportPreset(3)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-900/60 transition">3 Days</button>
+              <button type="button" onclick="setCustomReportPreset(7)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-900/60 transition">7 Days</button>
+              <button type="button" onclick="setCustomReportPreset(14)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-900/60 transition">14 Days</button>
+              <button type="button" onclick="setCustomReportPreset(30)" class="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-200 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-900/60 transition">30 Days</button>
             </div>
           </div>
 
-         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 p-3.5 rounded-2xl bg-purple-50/60 dark:bg-[#120C24] border border-purple-100 dark:border-purple-900/40 no-print">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 p-3.5 rounded-2xl bg-purple-50/60 dark:bg-[#120C24] border border-purple-100 dark:border-purple-900/40 no-print">
             <div>
-              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Start Date</label>
-              <input type="date" value="${escapeHtml(customReport.start)}"
-                onchange="updateCustomReportDate('start', this.value)"
-                class="w-full px-3.5 py-2 text-xs font-semibold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333] text-slate-800 dark:text-white" />
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-purple-200 uppercase mb-1">Start Date (dd/mm/yyyy)</label>
+              <div class="flex items-center gap-2">
+                <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" value="${escapeHtml(customReport.start)}"
+                  oninput="handleCustomDateInput('start', this)"
+                  class="flex-1 px-3.5 py-2 text-xs font-semibold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333] text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                <button type="button" onclick="clearCustomReportDate('start')" title="Clear Start Date"
+                  class="px-3 py-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-200 dark:border-purple-800 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition shrink-0">
+                  Clear
+                </button>
+              </div>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">End Date</label>
-              <input type="date" value="${escapeHtml(customReport.end)}"
-                onchange="updateCustomReportDate('end', this.value)"
-                class="w-full px-3.5 py-2 text-xs font-semibold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333] text-slate-800 dark:text-white" />
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-purple-200 uppercase mb-1">End Date (dd/mm/yyyy)</label>
+              <div class="flex items-center gap-2">
+                <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" value="${escapeHtml(customReport.end)}"
+                  oninput="handleCustomDateInput('end', this)"
+                  class="flex-1 px-3.5 py-2 text-xs font-semibold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333] text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                <button type="button" onclick="clearCustomReportDate('end')" title="Clear End Date"
+                  class="px-3 py-2 rounded-xl bg-white dark:bg-[#1C1333] border border-purple-200 dark:border-purple-800 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition shrink-0">
+                  Clear
+                </button>
+              </div>
             </div>
           </div>
 
-          ${!validRange ? `
-            <p class="text-xs font-semibold text-rose-500 text-center py-6">Start date must be on or before the end date.</p>
+          ${bothEmpty ? `
+            <p class="text-xs text-slate-500 dark:text-purple-200/70 text-center py-6">Enter a Start Date and End Date in <strong>dd/mm/yyyy</strong> format (or tap a quick preset above) to view your report.</p>
+          ` : !validRange ? `
+            <p class="text-xs font-semibold text-rose-500 text-center py-6">Please enter valid dates in <strong>dd/mm/yyyy</strong> format, with Start Date on or before End Date.</p>
           ` : `
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
               <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-100 dark:border-rose-900/50">
@@ -3500,7 +3564,7 @@
                 <div class="space-y-2.5 max-h-56 overflow-y-auto pr-1">
                   ${rangeBreakdown.length ? rangeBreakdown.map(b => `
                     <div>
-                      <div class="flex justify-between text-xs font-semibold mb-1">
+                      <div class="flex justify-between text-xs font-semibold text-slate-700 dark:text-purple-100 mb-1">
                         <span class="flex items-center gap-1.5">
                           <span class="w-5 h-5 rounded-md flex items-center justify-center" style="background:${b.bg}; color:${b.color}">
                             <i data-lucide="${b.icon}" class="w-3 h-3"></i>
@@ -3529,7 +3593,7 @@
                           <p class="font-bold text-slate-800 dark:text-white truncate">${escapeHtml(tx.title)}</p>
                           <p class="text-[10px] text-slate-400 truncate">${escapeHtml(tx.category)} • ${formatDateTime(tx.date)}</p>
                         </div>
-                        <span class="font-extrabold shrink-0 ${isInc ? 'text-emerald-600' : (isTrf ? 'text-blue-600' : 'text-rose-600')}">
+                        <span class="font-extrabold shrink-0 ${isInc ? 'text-emerald-600 dark:text-emerald-400' : (isTrf ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400')}">
                           ${isInc ? '+' : (isTrf ? '' : '-')} ${formatMoney(tx.amount)}
                         </span>
                       </div>
@@ -3544,10 +3608,21 @@
 
       const ctx = document.getElementById('chart-report-monthly');
       if (ctx) {
+        const isDark = state.settings.darkMode;
+        const textColor = isDark ? '#C4B5FD' : '#64748B';
+        const gridColor = isDark ? 'rgba(139, 92, 246, 0.14)' : 'rgba(139, 92, 246, 0.08)';
         charts.reportMonthly = new Chart(ctx, {
           type: 'bar',
           data: { labels: MONTHS, datasets: [{ label: 'Monthly Spend', data: computeMonthlyTrend(selectedYear), backgroundColor: '#7C3AED', borderRadius: 6 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => formatAxis(v) } } } }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor } },
+              y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => formatAxis(v) } }
+            }
+          }
         });
       }
     }
