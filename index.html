@@ -629,6 +629,13 @@
       customReport.end = fmt(end);
       renderCurrentPage();
     }
+    function updateCustomReportDate(field, val) {
+      customReport[field] = val;
+      const yr = Number((val || '').slice(0, 4));
+      if (yr >= 1900 && yr <= 2100) {
+        renderCurrentPage();
+      }
+    }
 
     function getUserStorageKey() {
       return fbUser ? `tauseef_finance_user_${fbUser.uid}` : null;
@@ -3450,17 +3457,17 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 p-3.5 rounded-2xl bg-purple-50/60 dark:bg-[#120C24] border border-purple-100 dark:border-purple-900/40 no-print">
+         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 p-3.5 rounded-2xl bg-purple-50/60 dark:bg-[#120C24] border border-purple-100 dark:border-purple-900/40 no-print">
             <div>
               <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Start Date</label>
               <input type="date" value="${escapeHtml(customReport.start)}"
-                onchange="customReport.start=this.value; renderCurrentPage()"
+                onchange="updateCustomReportDate('start', this.value)"
                 class="w-full px-3.5 py-2 text-xs font-semibold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333] text-slate-800 dark:text-white" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">End Date</label>
               <input type="date" value="${escapeHtml(customReport.end)}"
-                onchange="customReport.end=this.value; renderCurrentPage()"
+                onchange="updateCustomReportDate('end', this.value)"
                 class="w-full px-3.5 py-2 text-xs font-semibold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1C1333] text-slate-800 dark:text-white" />
             </div>
           </div>
