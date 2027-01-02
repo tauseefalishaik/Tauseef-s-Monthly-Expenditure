@@ -806,16 +806,26 @@ let customReport = {
       return true;
     }
 
-    async function loginWithGoogle() {
+   async function loginWithGoogle() {
       if (!fbAuth && !initFirebase()) {
         showToast('Firebase config is missing in index.html.', 'error');
         return;
       }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      const isStandalonePWA = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
       try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        await fbAuth.signInWithPopup(provider);
+        if (isStandalonePWA) {
+          await fbAuth.signInWithRedirect(provider);
+        } else {
+          await fbAuth.signInWithPopup(provider);
+        }
       } catch (err) {
-        showToast(`Google Sign-In Error: ${err.message}`, 'error');
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
+          await fbAuth.signInWithRedirect(provider);
+        } else {
+          showToast(`Google Sign-In Error: ${err.message}`, 'error');
+        }
       }
     }
 
