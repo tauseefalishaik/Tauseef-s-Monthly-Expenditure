@@ -1751,6 +1751,7 @@ let customReport = {
         .catch(err => {
           notifyUpdateStatus('Transaction', `${record.title}`, false, err.message);
         });
+      }
     function confirmAddDuplicateTx() {
       const txToSave = pendingDuplicateTx;
       pendingDuplicateTx = null;
