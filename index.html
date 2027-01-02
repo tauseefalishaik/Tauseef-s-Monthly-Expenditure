@@ -677,13 +677,7 @@
       customReport[field] = '';
       renderCurrentPage();
     }
-    function updateCustomReportDate(field, val) {
-      customReport[field] = val;
-      const yr = Number((val || '').slice(0, 4));
-      if (yr >= 1900 && yr <= 2100) {
-        renderCurrentPage();
-      }
-    }
+  
 
     function getUserStorageKey() {
       return fbUser ? `tauseef_finance_user_${fbUser.uid}` : null;
