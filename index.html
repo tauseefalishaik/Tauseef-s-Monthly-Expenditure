@@ -1230,6 +1230,103 @@
         return !isNaN(d.getTime()) && d >= start && d <= end;
       });
     }
+    function getPreviousPeriodDateRange() {
+      const startDay = Number(state.settings.paydayStart) || 1;
+      if (viewMode === 'yearly') {
+        const py = selectedYear - 1;
+        return {
+          start: new Date(py, 0, 1, 0, 0, 0, 0),
+          end: new Date(py, 11, 31, 23, 59, 59, 999),
+          label: `Year ${py}`
+        };
+      }
+      let pm = selectedMonth - 1;
+      let py = selectedYear;
+      if (pm < 0) { pm = 11; py--; }
+
+      if (startDay <= 1) {
+        return {
+          start: new Date(py, pm, 1, 0, 0, 0, 0),
+          end: new Date(py, pm + 1, 0, 23, 59, 59, 999),
+          label: `${MONTHS[pm]} ${py}`
+        };
+      }
+      const daysInPrevPrev = new Date(py, pm, 0).getDate();
+      const clampedStart = Math.min(startDay, daysInPrevPrev);
+      const start = new Date(py, pm - 1, clampedStart, 0, 0, 0, 0);
+
+      const daysInPrev = new Date(py, pm + 1, 0).getDate();
+      const clampedEnd = Math.min(startDay - 1, daysInPrev);
+      const end = new Date(py, pm, clampedEnd, 23, 59, 59, 999);
+      return { start, end, label: `${MONTHS[pm]} ${py}` };
+    }
+
+    function computePeriodComparison(currTxns) {
+      const { start, end, label: prevLabel } = getPreviousPeriodDateRange();
+      const prevTxns = state.transactions.filter(t => {
+        const d = new Date(t.date);
+        return !isNaN(d.getTime()) && d >= start && d <= end;
+      });
+
+      const curr = computeMetrics(currTxns);
+      const prev = computeMetrics(prevTxns);
+
+      const pctDiff = (c, p) => {
+        if (p === 0) return c > 0 ? 100 : 0;
+        return Math.round(((c - p) / p) * 100);
+      };
+
+      // Find the biggest category spend shift between cycles
+      const currCats = {};
+      const prevCats = {};
+      currTxns.filter(t => t.type === 'expense').forEach(t => {
+        const k = t.category || 'Others';
+        currCats[k] = (currCats[k] || 0) + (Number(t.amount) || 0);
+      });
+      prevTxns.filter(t => t.type === 'expense').forEach(t => {
+        const k = t.category || 'Others';
+        prevCats[k] = (prevCats[k] || 0) + (Number(t.amount) || 0);
+      });
+
+      let topShift = null;
+      const allCats = new Set([...Object.keys(currCats), ...Object.keys(prevCats)]);
+      allCats.forEach(cat => {
+        const c = currCats[cat] || 0;
+        const p = prevCats[cat] || 0;
+        const diff = c - p;
+        if (p > 0 && diff !== 0 && (!topShift || Math.abs(diff) > Math.abs(topShift.diff))) {
+          topShift = { name: cat, diff, pct: Math.abs(Math.round((diff / p) * 100)) };
+        }
+      });
+
+      const savingsDiff = curr.totalSavings - prev.totalSavings;
+      const insights = [];
+      if (topShift) {
+        insights.push(
+          topShift.diff < 0
+            ? `Spent ${topShift.pct}% less on ${topShift.name}`
+            : `Spent ${topShift.pct}% more on ${topShift.name}`
+        );
+      }
+      if (prevTxns.length > 0 && savingsDiff !== 0) {
+        insights.push(
+          savingsDiff > 0
+            ? `Saved ${formatMoney(savingsDiff)} more than ${prevLabel}`
+            : `Saved ${formatMoney(Math.abs(savingsDiff))} less than ${prevLabel}`
+        );
+      }
+
+      return {
+        prevLabel,
+        hasPrevData: prevTxns.length > 0,
+        curr,
+        prev,
+        expPct: pctDiff(curr.totalExpense, prev.totalExpense),
+        incPct: pctDiff(curr.totalIncome, prev.totalIncome),
+        savDiff: savingsDiff,
+        insightText: insights.length ? insights.join(' • ') : `No transactions recorded in ${prevLabel} yet.`
+      };
+    }
 
     function computeCarryForward() {
       if (state.settings.carryForward === false) return 0;
@@ -1834,6 +1931,7 @@
       const yearTxns = getYearTransactions(selectedYear);
       const yearMetrics = computeMetrics(yearTxns);
       const avgMonthlySpend = yearMetrics.totalExpense / 12;
+      const mom = computePeriodComparison(periodTxns);
       const recentTxns = [...state.transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
 
       const salaryIncome = periodTxns.filter(t => t.type === 'income' && t.source !== 'Borrowed Money').reduce((s, t) => s + Number(t.amount), 0);
@@ -1903,6 +2001,72 @@
             <div class="min-w-0">
               <p class="text-xs font-semibold text-orange-900/70 dark:text-orange-200/80">Borrowed Spent</p>
               <p class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(metrics.borrowedSpent)}</p>
+            </div>
+          </div>
+        </section>
+        <!-- MONTH-OVER-MONTH COMPARISON CARD -->
+        <section class="bg-white dark:bg-[#1C1333] rounded-2xl p-4 sm:p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl purple-gradient text-white flex items-center justify-center shrink-0">
+                <i data-lucide="git-compare-arrows" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                  ${viewMode === 'yearly' ? `Year ${selectedYear} vs ${mom.prevLabel}` : `This Cycle vs ${mom.prevLabel}`}
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-purple-200/75">${escapeHtml(mom.insightText)}</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+              ${viewMode === 'yearly' ? 'YoY Comparison' : 'MoM Comparison'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Expenditure -->
+            <div class="p-3 rounded-xl bg-purple-50/50 dark:bg-[#120C24] border border-purple-100/70 dark:border-purple-900/40 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold text-slate-500">Expenditure</p>
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(mom.curr.totalExpense)}</p>
+                <p class="text-[10px] text-slate-400 truncate">Last: ${formatMoney(mom.prev.totalExpense)}</p>
+              </div>
+              <span class="px-2 py-1 rounded-lg text-[11px] font-extrabold shrink-0 ${
+                !mom.hasPrevData ? 'bg-slate-100 dark:bg-white/10 text-slate-500'
+                : (mom.expPct <= 0 ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300')
+              }">
+                ${!mom.hasPrevData ? '—' : `${mom.expPct > 0 ? '+' : ''}${mom.expPct}%`}
+              </span>
+            </div>
+
+            <!-- Income -->
+            <div class="p-3 rounded-xl bg-purple-50/50 dark:bg-[#120C24] border border-purple-100/70 dark:border-purple-900/40 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold text-slate-500">Income</p>
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(mom.curr.totalIncome)}</p>
+                <p class="text-[10px] text-slate-400 truncate">Last: ${formatMoney(mom.prev.totalIncome)}</p>
+              </div>
+              <span class="px-2 py-1 rounded-lg text-[11px] font-extrabold shrink-0 ${
+                !mom.hasPrevData ? 'bg-slate-100 dark:bg-white/10 text-slate-500'
+                : (mom.incPct >= 0 ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300')
+              }">
+                ${!mom.hasPrevData ? '—' : `${mom.incPct > 0 ? '+' : ''}${mom.incPct}%`}
+              </span>
+            </div>
+
+            <!-- Cycle Savings -->
+            <div class="p-3 rounded-xl bg-purple-50/50 dark:bg-[#120C24] border border-purple-100/70 dark:border-purple-900/40 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold text-slate-500">Cycle Savings</p>
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${formatMoney(mom.curr.totalSavings)}</p>
+                <p class="text-[10px] text-slate-400 truncate">Last: ${formatMoney(mom.prev.totalSavings)}</p>
+              </div>
+              <span class="px-2 py-1 rounded-lg text-[11px] font-extrabold shrink-0 ${
+                !mom.hasPrevData ? 'bg-slate-100 dark:bg-white/10 text-slate-500'
+                : (mom.savDiff >= 0 ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300')
+              }">
+                ${!mom.hasPrevData ? '—' : `${mom.savDiff >= 0 ? '+' : '-'}${formatMoney(Math.abs(mom.savDiff))}`}
+              </span>
             </div>
           </div>
         </section>
