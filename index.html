@@ -46,25 +46,85 @@
 
   <style>
     * { box-sizing: border-box; }
+
+    /* Default: Royal Purple */
+    :root, html[data-accent="purple"] {
+      --accent-1: #5B16C9;
+      --accent-2: #8B43E8;
+      --accent-hover-1: #4E12B0;
+      --accent-hover-2: #7B35D6;
+      --accent-nav-1: #7C3AED;
+      --accent-nav-2: #A855F7;
+      --accent-glow: rgba(139, 67, 232, 0.35);
+      --sidebar-bg: #211344;
+      --page-bg: #F7F5FF;
+      --dark-bg: #120C24;
+    }
+
+    /* Dark Gold */
+    html[data-accent="gold"] {
+      --accent-1: #B8860B;
+      --accent-2: #EAB308;
+      --accent-hover-1: #9A7009;
+      --accent-hover-2: #CA8A04;
+      --accent-nav-1: #B45309;
+      --accent-nav-2: #EAB308;
+      --accent-glow: rgba(234, 179, 8, 0.32);
+      --sidebar-bg: #171410;
+      --page-bg: #FAF8F3;
+      --dark-bg: #110F0B;
+    }
+
+    /* Emerald */
+    html[data-accent="emerald"] {
+      --accent-1: #047857;
+      --accent-2: #10B981;
+      --accent-hover-1: #065F46;
+      --accent-hover-2: #059669;
+      --accent-nav-1: #059669;
+      --accent-nav-2: #34D399;
+      --accent-glow: rgba(16, 185, 129, 0.32);
+      --sidebar-bg: #0B2922;
+      --page-bg: #F2FBF7;
+      --dark-bg: #081814;
+    }
+
+    /* Midnight Blue */
+    html[data-accent="blue"] {
+      --accent-1: #1D4ED8;
+      --accent-2: #3B82F6;
+      --accent-hover-1: #1E40AF;
+      --accent-hover-2: #2563EB;
+      --accent-nav-1: #2563EB;
+      --accent-nav-2: #60A5FA;
+      --accent-glow: rgba(59, 130, 246, 0.35);
+      --sidebar-bg: #0F1B3D;
+      --page-bg: #F3F7FE;
+      --dark-bg: #0A1022;
+    }
+
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #F7F5FF;
+      background-color: var(--page-bg);
       color: #1E1B4B;
       overflow-x: hidden;
     }
     html.dark body {
-      background-color: #120C24;
+      background-color: var(--dark-bg);
       color: #F3F0FF;
     }
+    #sidebar {
+      background-color: var(--sidebar-bg) !important;
+    }
     .purple-gradient {
-      background: linear-gradient(135deg, #5B16C9 0%, #8B43E8 100%);
+      background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
     }
     .purple-gradient:hover {
-      background: linear-gradient(135deg, #4E12B0 0%, #7B35D6 100%);
+      background: linear-gradient(135deg, var(--accent-hover-1) 0%, var(--accent-hover-2) 100%);
     }
     .nav-active {
-      background: linear-gradient(90deg, #7C3AED 0%, #A855F7 100%);
-      box-shadow: 0 6px 18px rgba(139, 67, 232, 0.35);
+      background: linear-gradient(90deg, var(--accent-nav-1) 0%, var(--accent-nav-2) 100%);
+      box-shadow: 0 6px 18px var(--accent-glow);
     }
     .card-shadow {
       box-shadow: 0 4px 20px -2px rgba(91, 22, 201, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
@@ -78,8 +138,7 @@
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(139, 67, 232, 0.25); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(139, 67, 232, 0.45); }
+    ::-webkit-scrollbar-thumb { background: var(--accent-glow); border-radius: 999px; }
 
     @media print {
       #sidebar, #mobile-bottom-nav, #top-header, .no-print { display: none !important; }
@@ -519,12 +578,12 @@
           gender: '',
           dob: '',
           currency: 'INR',
-          darkMode: false,
+         darkMode: false,
           monthlyBudget: 0,
-          paydayStart: 1,paydayStart: 1,
+          paydayStart: 1,
           carryForward: true,
           privacyMode: false,
-          carryForward: true
+          accentTheme: 'purple'
         }
       };
     }
@@ -574,6 +633,7 @@
             if (typeof parsed.settings.gender === 'undefined') parsed.settings.gender = '';
             if (typeof parsed.settings.dob === 'undefined') parsed.settings.dob = '';
             if (typeof parsed.settings.privacyMode === 'undefined') parsed.settings.privacyMode = false;
+            if (!parsed.settings.accentTheme) parsed.settings.accentTheme = 'purple';
             return parsed;
           }
         }
@@ -1046,6 +1106,7 @@
             if (typeof prefs.carryForward === 'boolean') state.settings.carryForward = prefs.carryForward;
             if (typeof prefs.darkMode === 'boolean') state.settings.darkMode = prefs.darkMode;
             if (typeof prefs.privacyMode === 'boolean') state.settings.privacyMode = prefs.privacyMode;
+            if (prefs.accentTheme) state.settings.accentTheme = prefs.accentTheme;
             saveState();
             applyThemeAndProfile();
             syncSelectedMonthToPayday();
@@ -1616,6 +1677,7 @@
 
     function applyThemeAndProfile() {
       document.documentElement.classList.toggle('dark', !!state.settings.darkMode);
+      document.documentElement.setAttribute('data-accent', state.settings.accentTheme || 'purple');
       const name = state.settings.profileName || 'User';
       const photo = state.settings.profilePhoto || '';
       document.getElementById('header-username').textContent = name;
@@ -3193,7 +3255,7 @@
             </form>
           </div>
 
-          <!-- 2. Appearance & Payday Cycle -->
+   <!-- 2. Appearance & Payday Cycle -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-col justify-between">
               <div>
@@ -3205,13 +3267,36 @@
                 </div>
                 <p class="text-xs text-slate-500 mb-4">Switch between Light and Dark mode for comfortable viewing.</p>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="setDarkMode(false)" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${!s.darkMode ? 'purple-gradient text-white border-transparent shadow' : 'border-purple-200 dark:border-purple-800 text-slate-600 dark:text-purple-200'}">
-                  <i data-lucide="sun" class="w-4 h-4"></i> Light Mode
-                </button>
-                <button type="button" onclick="setDarkMode(true)" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${s.darkMode ? 'purple-gradient text-white border-transparent shadow' : 'border-purple-200 dark:border-purple-800 text-slate-600 dark:text-purple-200'}">
-                  <i data-lucide="moon" class="w-4 h-4"></i> Dark Mode
-                </button>
+              <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="setDarkMode(false)" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${!s.darkMode ? 'purple-gradient text-white border-transparent shadow' : 'border-purple-200 dark:border-purple-800 text-slate-600 dark:text-purple-200'}">
+                    <i data-lucide="sun" class="w-4 h-4"></i> Light Mode
+                  </button>
+                  <button type="button" onclick="setDarkMode(true)" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${s.darkMode ? 'purple-gradient text-white border-transparent shadow' : 'border-purple-200 dark:border-purple-800 text-slate-600 dark:text-purple-200'}">
+                    <i data-lucide="moon" class="w-4 h-4"></i> Dark Mode
+                  </button>
+                </div>
+
+                <div>
+                  <p class="text-[11px] font-bold text-slate-500 dark:text-purple-200/70 mb-2">Accent Color Theme</p>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${[
+                      { id: 'purple', name: 'Royal Purple', swatch: '#7C3AED' },
+                      { id: 'gold', name: 'Dark Gold', swatch: '#D97706' },
+                      { id: 'emerald', name: 'Emerald', swatch: '#10B981' },
+                      { id: 'blue', name: 'Midnight Blue', swatch: '#2563EB' }
+                    ].map(t => {
+                      const active = (s.accentTheme || 'purple') === t.id;
+                      return `
+                        <button type="button" onclick="setAccentTheme('${t.id}')"
+                          class="py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-2 border transition ${active ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white shadow-sm' : 'border-purple-100 dark:border-purple-800/60 text-slate-600 dark:text-purple-200 hover:bg-purple-50/50 dark:hover:bg-white/5'}">
+                          <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm" style="background:${t.swatch}"></span>
+                          <span class="truncate">${t.name}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -3232,7 +3317,6 @@
               </button>
             </div>
           </div>
-
           <!-- 3. Security & Passcode -->
           <div class="bg-white dark:bg-[#1C1333] rounded-2xl p-5 card-shadow border border-purple-100/70 dark:border-purple-900/40 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
@@ -3297,6 +3381,23 @@
       if (fbDb && fbUser) {
         fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('preferences')
           .set({ darkMode: enabled }, { merge: true }).catch(() => {});
+      }
+    }
+    async function setAccentTheme(theme) {
+      const names = { purple: 'Royal Purple', gold: 'Dark Gold', emerald: 'Emerald', blue: 'Midnight Blue' };
+      state.settings.accentTheme = theme;
+      saveState();
+      applyThemeAndProfile();
+      renderCurrentPage();
+
+      if (fbDb && fbUser) {
+        try {
+          await fbDb.collection('users').doc(fbUser.uid).collection('settings').doc('preferences')
+            .set({ accentTheme: theme, updatedAt: new Date().toISOString() }, { merge: true });
+          notifyUpdateStatus('Accent Theme', names[theme] || theme, true);
+        } catch (err) {
+          notifyUpdateStatus('Accent Theme', names[theme] || theme, false, err.message);
+        }
       }
     }
 
